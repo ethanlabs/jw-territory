@@ -334,6 +334,9 @@
     .confirm-msg { font-size: 14.5px; line-height: 1.55; color: var(--text); }
     .confirm-msg b { font-weight: 800; }
     body.sheet-open { overflow: hidden; }
+    .boot { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--ground); color: var(--quiet); font-size: 14.5px; text-align: center; padding: 24px; }
+    .boot-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--fill-2); border-top-color: var(--accent); animation: bootspin .8s linear infinite; }
+    @keyframes bootspin { to { transform: rotate(360deg); } }
 
     @media (min-width: 640px) {
       .overlay { align-items: center; }
@@ -347,6 +350,7 @@
   </style>
 </head>
 <body>
+  <div class="boot" id="boot"><div class="boot-spin" aria-hidden="true"></div><div id="bootText">구역 자료를 불러오는 중…</div></div>
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
     <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -626,19 +630,294 @@
     }
 
     /* ============================================================
-       Storage (localStorage, separated keys)
+       Storage — 메모리 캐시 + 영구 저장소
+       · 피클 미니앱: app.py 백엔드(SQLite kv) — 48,772세대 전체를 담는다
+       · GitHub Pages 등 정적 배포: IndexedDB (localStorage 5MB 한도를 넘기 때문)
+       앱 코드는 예전처럼 LS.getItem / setItem 으로 동기적으로 읽고 쓴다.
+       값이 큰 키는 PART_SEP 단위 파트 키로 나눠 보관하고 읽을 때 합친다.
        ============================================================ */
-    const memStore = (function () {
-      const data = {};
+    const VStore = (function () {
+      const PART = '\u0001';
+      const CHUNK_CHARS = 60000;
+      const CHUNK_BYTES = 80000;
+      const BATCH_BYTES = 140000;
+      const map = new Map();
+      let mode = 'mem';
+      let version = 0;
+      let idb = null;
+      let pending = new Map();
+      let flushing = false;
+      let flushTimer = null;
+      let readyResolve;
+      const ready = new Promise(function (res) { readyResolve = res; });
+      let rev = 0;
+      let lastError = '';
+
+      function utf8Len(s) {
+        let n = 0;
+        for (let i = 0; i < s.length; i++) {
+          const c = s.charCodeAt(i);
+          n += c < 0x80 ? 1 : (c < 0x800 ? 2 : 3);
+        }
+        return n;
+      }
+      function splitParts(v) {
+        const out = [];
+        let start = 0, bytes = 0, chars = 0;
+        for (let i = 0; i < v.length; i++) {
+          const c = v.charCodeAt(i);
+          const b = c < 0x80 ? 1 : (c < 0x800 ? 2 : 3);
+          if (chars >= CHUNK_CHARS || bytes + b > CHUNK_BYTES) {
+            out.push(v.slice(start, i));
+            start = i; bytes = 0; chars = 0;
+          }
+          bytes += b; chars++;
+        }
+        out.push(v.slice(start));
+        return out;
+      }
+      function reassemble(rows) {
+        const parts = new Map();
+        (rows || []).forEach(function (r) {
+          const k = String(r[0]), v = r[1] == null ? '' : String(r[1]);
+          const ix = k.indexOf(PART);
+          if (ix >= 0) {
+            const base = k.slice(0, ix);
+            const n = parseInt(k.slice(ix + 1), 10) || 0;
+            if (!parts.has(base)) parts.set(base, []);
+            parts.get(base)[n] = v;
+          } else {
+            map.set(k, v);
+          }
+        });
+        parts.forEach(function (arr, base) {
+          map.set(base, arr.join(''));
+        });
+      }
+      function fetchJson(url, opts) {
+        return fetch(url, opts).then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json();
+        });
+      }
+      function openIdb() {
+        return new Promise(function (resolve, reject) {
+          const req = indexedDB.open('jw-territory-store', 1);
+          req.onupgradeneeded = function () {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }
+      function idbRows(db) {
+        return new Promise(function (resolve, reject) {
+          const tx = db.transaction('kv', 'readonly');
+          const store = tx.objectStore('kv');
+          const kr = store.getAllKeys();
+          const vr = store.getAll();
+          tx.oncomplete = function () {
+            const ks = kr.result || [], vs = vr.result || [];
+            const rows = [];
+            for (let i = 0; i < ks.length; i++) rows.push([String(ks[i]), vs[i]]);
+            resolve(rows);
+          };
+          tx.onerror = tx.onabort = function () { reject(tx.error || new Error('idb')); };
+        });
+      }
+
+      async function boot() {
+        // 1) 피클 미니앱 백엔드
+        if (typeof fetch === 'function') {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const meta = await fetchJson('api/state/meta');
+              if (meta && meta.ok && meta.format === 'jw-territory-kv') {
+                mode = 'api';
+                version = meta.version || 0;
+                const useGz = (typeof DecompressionStream !== 'undefined');
+                const n = useGz ? (meta.chunks || 0) : (meta.rawChunks || 0);
+                if (n > 0) {
+                  const idx = [];
+                  for (let i = 0; i < n; i++) idx.push(i);
+                  const res = await Promise.all(idx.map(function (i) {
+                    return fetchJson('api/state/chunk?i=' + i + (useGz ? '' : '&mode=raw'));
+                  }));
+                  res.sort(function (a, b) { return a.i - b.i; });
+                  if (useGz) {
+                    const bufs = res.map(function (r) { return b64ToBytes(r.b); });
+                    let total = 0;
+                    bufs.forEach(function (b) { total += b.length; });
+                    const all = new Uint8Array(total);
+                    let off = 0;
+                    bufs.forEach(function (b) { all.set(b, off); off += b.length; });
+                    const stream = new Blob([all]).stream().pipeThrough(new DecompressionStream('gzip'));
+                    const text = await new Response(stream).text();
+                    reassemble(JSON.parse(text));
+                  } else {
+                    const rows = [];
+                    res.forEach(function (r) { (r.items || []).forEach(function (it) { rows.push(it); }); });
+                    reassemble(rows);
+                  }
+                }
+                readyResolve('api');
+                return;
+              }
+              break;
+            } catch (e) {
+              if (attempt === 0) await new Promise(function (r) { setTimeout(r, 900); });
+            }
+          }
+        }
+        // 2) 정적 배포(GitHub Pages): IndexedDB
+        try {
+          if (typeof indexedDB !== 'undefined') {
+            idb = await openIdb();
+            mode = 'idb';
+            reassemble(await idbRows(idb));
+            readyResolve('idb');
+            return;
+          }
+        } catch (e) { idb = null; }
+        // 3) 마지막 대비: localStorage (작은 데이터만)
+        try {
+          if (typeof localStorage !== 'undefined') {
+            mode = 'local';
+            const rows = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.indexOf('jwt_') === 0) rows.push([k, localStorage.getItem(k)]);
+            }
+            reassemble(rows);
+          }
+        } catch (e) {}
+        readyResolve(mode);
+      }
+
+      function getItem(k) { return map.has(k) ? map.get(k) : null; }
+      function setItem(k, v) {
+        v = String(v);
+        map.set(k, v);
+        rev++;
+        if (mode === 'local') { try { localStorage.setItem(k, v); } catch (e) { onErr('저장 공간이 부족해 저장하지 못했어요'); } return; }
+        if (mode === 'api' || mode === 'idb') { pending.set(k, { v: v }); schedule(); }
+      }
+      function removeItem(k) {
+        map.delete(k);
+        rev++;
+        if (mode === 'local') { try { localStorage.removeItem(k); } catch (e) {} return; }
+        if (mode === 'api' || mode === 'idb') { pending.set(k, { del: true }); schedule(); }
+      }
+      function key(i) {
+        let n = 0;
+        for (const k of map.keys()) { if (n === i) return k; n++; }
+        return null;
+      }
+      function onErr(msg) { lastError = msg; if (typeof VStore.onError === 'function') VStore.onError(msg); }
+      function schedule() {
+        if (flushTimer) return;
+        flushTimer = setTimeout(function () { flushTimer = null; flush(); }, 120);
+      }
+      function requeue(ops) {
+        ops.forEach(function (e) { if (!pending.has(e[0])) pending.set(e[0], e[1]); });
+      }
+      function flush() {
+        if (flushing || !pending.size) return;
+        if (mode === 'api') return flushApi();
+        if (mode === 'idb') return flushIdb();
+      }
+      function flushApi() {
+        flushing = true;
+        const ops = Array.from(pending.entries());
+        pending.clear();
+        const batches = [];
+        let cur = { set: [], del: [] }, curBytes = 24;
+        const pushDel = function (k) {
+          if (cur.del.indexOf(k) < 0) { cur.del.push(k); curBytes += utf8Len(k) + 4; }
+        };
+        ops.forEach(function (e) {
+          if (e[1].del) pushDel(e[0]);
+        });
+        ops.forEach(function (e) {
+          if (e[1].del) return;
+          const k = e[0];
+          const parts = splitParts(e[1].v);
+          parts.forEach(function (p, i) {
+            const it = [parts.length === 1 ? k : k + PART + i, p];
+            const sz = utf8Len(p) + utf8Len(it[0]) + 10;
+            if (cur.set.length && curBytes + sz > BATCH_BYTES) { batches.push(cur); cur = { set: [], del: [] }; curBytes = 24; }
+            // 파트 수가 줄었을 때 남은 옛 파트를 지우기 위해 첫 파트와 같은 배치에서 먼저 del
+            if (i === 0) pushDel(k);
+            cur.set.push(it); curBytes += sz;
+          });
+        });
+        if (cur.set.length || cur.del.length) batches.push(cur);
+        let chain = Promise.resolve();
+        let failed = false;
+        batches.forEach(function (b) {
+          chain = chain.then(function () {
+            if (failed) return;
+            return fetch('api/state/batch', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b)
+            }).then(function (r) {
+              if (!r.ok) throw new Error('http ' + r.status);
+              return r.json();
+            }).then(function (j) {
+              if (!j || !j.ok) throw new Error('bad');
+              if (j.version) version = j.version;
+            });
+          });
+        });
+        chain.catch(function () {
+          failed = true;
+          requeue(ops);
+          onErr('서버에 저장하지 못했어요. 잠시 후 다시 시도할게요.');
+          setTimeout(function () { schedule(); }, 2500);
+        }).then(function () {
+          flushing = false;
+          if (pending.size && !failed) schedule();
+        });
+      }
+      function flushIdb() {
+        if (!idb) { pending.clear(); return; }
+        flushing = true;
+        const ops = Array.from(pending.entries());
+        pending.clear();
+        let tx;
+        try { tx = idb.transaction('kv', 'readwrite'); } catch (e) { flushing = false; requeue(ops); onErr('브라우저 저장소에 쓰지 못했어요.'); return; }
+        const store = tx.objectStore('kv');
+        ops.forEach(function (e) {
+          const k = e[0], op = e[1];
+          try {
+            store.delete(k);
+            store.delete(IDBKeyRange.bound(k + PART, k + PART + '\uffff'));
+            if (!op.del) {
+              const parts = splitParts(op.v);
+              parts.forEach(function (p, i) { store.put(p, parts.length === 1 ? k : k + PART + i); });
+            }
+          } catch (err) {}
+        });
+        tx.oncomplete = function () { flushing = false; if (pending.size) schedule(); };
+        tx.onerror = tx.onabort = function () { flushing = false; requeue(ops); onErr('브라우저 저장소에 쓰지 못했어요.'); };
+      }
+
       return {
-        getItem(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
-        setItem(k, v) { data[k] = String(v); },
-        removeItem(k) { delete data[k]; },
-        key(i) { return Object.keys(data)[i] == null ? null : Object.keys(data)[i]; },
-        get length() { return Object.keys(data).length; }
+        ready: ready,
+        boot: boot,
+        getItem: getItem,
+        setItem: setItem,
+        removeItem: removeItem,
+        key: key,
+        get length() { return map.size; },
+        get rev() { return rev; },
+        mode: function () { return mode; },
+        version: function () { return version; },
+        pendingCount: function () { return pending.size; },
+        onError: null
       };
     })();
-    const LS = (typeof localStorage !== 'undefined' && localStorage) ? localStorage : memStore;
+    const LS = VStore;
 
     const SETTINGS_KEY = 'jwt_settings';
     const GROUPS_KEY = 'jwt_groups';
@@ -690,11 +969,42 @@
       return p.filter(function (x) { return typeof x === 'string'; });
     }
     function savePublishers(p) { jset(PUBS_KEY, p); }
-    function getRecords() {
-      const r = jget(RECORDS_KEY, null);
-      return Array.isArray(r) ? r : [];
+    const REC_SLICE = 200;
+    const REC_SLICE_PREFIX = 'jwt_recs:';
+    function recSliceKeys() {
+      return listKeys(REC_SLICE_PREFIX).sort(function (a, b) {
+        return parseInt(a.slice(REC_SLICE_PREFIX.length), 10) - parseInt(b.slice(REC_SLICE_PREFIX.length), 10);
+      });
     }
-    function saveRecords(r) { jset(RECORDS_KEY, r); }
+    function getRecords() {
+      if (_recsCache && _recsCacheRev === VStore.rev) return _recsCache.slice();
+      const out = [];
+      const keys = recSliceKeys();
+      if (keys.length) {
+        keys.forEach(function (k) { const r = jget(k, null); if (Array.isArray(r)) r.forEach(function (x) { out.push(x); }); });
+      } else {
+        const r = jget(RECORDS_KEY, null);
+        if (Array.isArray(r)) r.forEach(function (x) { out.push(x); });
+      }
+      _recsCache = out;
+      _recsCacheRev = VStore.rev;
+      return out.slice();
+    }
+    function saveRecords(r) {
+      const list = Array.isArray(r) ? r : [];
+      const n = Math.max(1, Math.ceil(list.length / REC_SLICE));
+      for (let i = 0; i < n; i++) {
+        const slice = list.slice(i * REC_SLICE, (i + 1) * REC_SLICE);
+        const key = REC_SLICE_PREFIX + i;
+        const s = JSON.stringify(slice);
+        if (LS.getItem(key) !== s) jset(key, slice);
+      }
+      recSliceKeys().forEach(function (k) {
+        const idx = parseInt(k.slice(REC_SLICE_PREFIX.length), 10);
+        if (!(idx >= 0 && idx < n)) jdel(k);
+      });
+      if (LS.getItem(RECORDS_KEY) != null) jdel(RECORDS_KEY);
+    }
     function addRecord(rec) {
       const nowD = new Date();
       const base = { id: uid('r'), at: nowD.toISOString(), date: todayStr(), time: hhmm(nowD) };
@@ -711,6 +1021,8 @@
     function getZoneIds() {
       return listKeys(ZONE_PREFIX).map(function (k) { return k.slice(ZONE_PREFIX.length); });
     }
+    let _zonesCache = null, _zonesCacheRev = -1;
+    let _recsCache = null, _recsCacheRev = -1;
     function normalizeUnit(u) {
       u = u || {};
       const rawState = parseInt(u.state, 10);
@@ -747,6 +1059,8 @@
         completedRound: cr,
         prevStatus: (STATUSES.indexOf(z.prevStatus) >= 0 && z.prevStatus !== '완료') ? z.prevStatus : '호별',
         doneBuildings: (z.doneBuildings && typeof z.doneBuildings === 'object') ? z.doneBuildings : {},
+        lat: (z.lat != null && z.lat !== '' && isFinite(Number(z.lat))) ? Number(z.lat) : null,
+        lng: (z.lng != null && z.lng !== '' && isFinite(Number(z.lng))) ? Number(z.lng) : null,
         sample: !!z.sample,
         units: []
       };
@@ -760,7 +1074,11 @@
     }
     function saveZone(z) { jset(ZONE_PREFIX + z.id, z); }
     function loadZones() {
-      return getZoneIds().map(loadZone).filter(function (z) { return !!z; });
+      if (_zonesCache && _zonesCacheRev === VStore.rev) return _zonesCache;
+      const zs = getZoneIds().map(loadZone).filter(function (z) { return !!z; });
+      _zonesCache = zs;
+      _zonesCacheRev = VStore.rev;
+      return zs;
     }
     function deleteZone(id) { jdel(ZONE_PREFIX + id); }
 
@@ -998,6 +1316,11 @@
       const recDate = function (r) { return r.date || str(r.at).slice(0, 10); };
       const comps6 = records.filter(function (r) { return r.type === '완료' && !r.undone && recDate(r) >= cut6; });
       const comps1y = records.filter(function (r) { return r.type === '완료' && !r.undone && recDate(r) >= cut1y; });
+      // 전자구역카드 원본 사이트의 방문내역(호별/부재1/부재2) 기록
+      const isVisitRec = function (r) { return r.type === '호별' || r.type === '부재1' || r.type === '부재2'; };
+      const visits6 = records.filter(function (r) { return isVisitRec(r) && recDate(r) >= cut6; });
+      const visits1y = records.filter(function (r) { return isVisitRec(r) && recDate(r) >= cut1y; });
+      const absentVisits1y = visits1y.filter(function (r) { return r.type === '부재1' || r.type === '부재2'; }).length;
       let totalUnits = 0, banned = 0, memoUnits = 0;
       zones.forEach(function (z) {
         const st = zoneStats(z);
@@ -1006,11 +1329,14 @@
       const absent1y = comps1y.reduce(function (s, r) { return s + (parseInt(r.absent, 10) || 0); }, 0);
       const totalZones = zones.length;
       const doneZones = zones.filter(function (z) { return z.status === '완료'; }).length;
+      const visit6mCount = visits6.length;
+      const useVisitStats = visits1y.length > 0;
       return {
-        rate6m: totalZones ? Math.round(comps6.length * 100 / totalZones) : 0,
-        comps6: comps6.length, totalZones: totalZones,
-        absentRate: totalUnits ? Math.round(absent1y * 100 / totalUnits) : 0,
-        absent1y: absent1y, totalUnits: totalUnits,
+        rate6m: totalZones ? Math.round((comps6.length + visit6mCount) * 100 / totalZones) : 0,
+        comps6: comps6.length, visit6m: visit6mCount, visit1y: visits1y.length, totalZones: totalZones,
+        absentRate: useVisitStats ? Math.round(absentVisits1y * 100 / visits1y.length) : (totalUnits ? Math.round(absent1y * 100 / totalUnits) : 0),
+        absent1y: useVisitStats ? absentVisits1y : absent1y, absentVisits1y: absentVisits1y, totalUnits: totalUnits,
+        useVisitStats: useVisitStats,
         doneZones: doneZones, activeZones: totalZones - doneZones,
         banned: banned, memoUnits: memoUnits
       };
@@ -1363,12 +1689,15 @@
       expandedUnits: new Set(),
       csvPreview: null,
       encEnvelope: null,
-      encFileName: ''
+      encFileName: '',
+      recordLimit: 100,
+      memoLimit: 100
     };
     function sget(k, fb) { try { const v = sessionStorage.getItem(k); return v == null ? fb : v; } catch (e) { return fb; } }
     function sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 
     let toastTimer = null;
+    let searchTimer = null;
     function toast(msg) {
       const el = $('toast'); if (!el) return;
       el.textContent = msg;
@@ -1507,6 +1836,9 @@
 
     /* ---------- card view ---------- */
     function mapUrl(zone) {
+      if (zone && zone.lat != null && zone.lng != null && isFinite(Number(zone.lat)) && isFinite(Number(zone.lng))) {
+        return 'https://map.naver.com/p?c=' + Number(zone.lng) + ',' + Number(zone.lat) + ',17,0,0,0,dh';
+      }
       const b = groupBuildings(zone)[0];
       let q = '';
       if (b) q = [b.road, b.num, b.building].filter(Boolean).join(' ');
@@ -1654,7 +1986,9 @@
         el.innerHTML = '<div class="empty">' + (zones.length ? '메모나 방문금지 표시가 있는 세대가 없어요.' : '아직 구역이 없어요.') + '</div>';
         return;
       }
-      el.innerHTML = items.map(function (it) {
+      const memoLimit = state.memoLimit || 100;
+      const shown = items.slice(0, memoLimit);
+      el.innerHTML = shown.map(function (it) {
         const z = it.zone, u = it.unit;
         const addr = [u.road, u.num, u.building, u.detail].filter(Boolean).join(' ');
         return '<button type="button" class="memo-item" data-open-zone="' + esc(z.id) + '" data-open-unit="' + esc(u.id) + '">' +
@@ -1663,7 +1997,10 @@
           '<div class="memo-addr">' + esc(addr || '주소 없음') + '</div>' +
           (u.memo && String(u.memo).trim() ? '<div class="memo-text">' + esc(u.memo) + '</div>' : '') +
         '</button>';
-      }).join('');
+      }).join('') +
+        (items.length > memoLimit
+          ? '<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="btn-soft sm" data-morememo="1">더 보기 · 전체 ' + items.length + '개 중 ' + shown.length + '개 보임</button></div>'
+          : '');
     }
     function renderStatus() {
       const zones = loadZones();
@@ -1671,9 +2008,13 @@
       const S = computeStats(zones, records);
       $('statTiles').innerHTML =
         '<div class="tile"><div class="tile-label">최근 6개월 방문율</div><div class="tile-val">' + S.rate6m + '<small>%</small></div>' +
-          '<div class="tile-sub">완료 ' + S.comps6 + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 완료하면 100%를 넘을 수 있어요</div></div>' +
+          '<div class="tile-sub">' + (S.useVisitStats
+            ? '방문 ' + (S.comps6 + S.visit6m) + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 방문하면 100%를 넘을 수 있어요'
+            : '완료 ' + S.comps6 + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 완료하면 100%를 넘을 수 있어요') + '</div></div>' +
         '<div class="tile"><div class="tile-label">1년간 부재율</div><div class="tile-val">' + S.absentRate + '<small>%</small></div>' +
-          '<div class="tile-sub">미방문·부재 ' + S.absent1y + ' / 전체 세대 ' + S.totalUnits + '</div></div>' +
+          '<div class="tile-sub">' + (S.useVisitStats
+            ? '부재1·2차 방문 ' + S.absentVisits1y + ' / 방문 ' + S.visit1y + '회'
+            : '미방문·부재 ' + S.absent1y + ' / 전체 세대 ' + S.totalUnits) + '</div></div>' +
         '<div class="tile"><div class="tile-label">전체 구역</div><div class="tile-val">' + S.totalZones + '<small>개</small></div>' +
           '<div class="tile-sub">완료 ' + S.doneZones + ' · 진행 중 ' + S.activeZones + '</div></div>' +
         '<div class="tile"><div class="tile-label">방문금지 세대</div><div class="tile-val">' + S.banned + '<small>세대</small></div>' +
@@ -1694,7 +2035,9 @@
       if (!sortedRecs.length) {
         $('recordsTable').innerHTML = '<div class="empty">아직 기록이 없어요.<br>구역을 완료하면 S-13 방문내역이 남아요.</div>';
       } else {
-        const rows = sortedRecs.map(function (r) {
+        const recLimit = state.recordLimit || 100;
+        const shownRecs = sortedRecs.slice(0, recLimit);
+        const rows = shownRecs.map(function (r) {
           const when = (r.date ? fmtDateShort(r.date) : '') + (r.time ? ' ' + esc(r.time) : '');
           const isC = r.type === '완료';
           const val = function (x) { return isC && x != null ? esc(x) : '–'; };
@@ -1710,7 +2053,10 @@
         }).join('');
         $('recordsTable').innerHTML = '<table class="rtable"><thead><tr>' +
           '<th>일시</th><th>구분</th><th>구역</th><th>회차</th><th>방문자</th><th>만남</th><th>부재</th><th>금지</th><th>전체</th><th>메모</th>' +
-          '</tr></thead><tbody>' + rows + '</tbody></table>';
+          '</tr></thead><tbody>' + rows + '</tbody></table>' +
+          (sortedRecs.length > recLimit
+            ? '<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="btn-soft sm" data-morerec="1">더 보기 · 전체 ' + sortedRecs.length + '건 중 ' + shownRecs.length + '건 보임</button></div>'
+            : '');
       }
       renderMemoChips();
       renderMemoList();
@@ -2412,7 +2758,9 @@
         state.stateFilter = b.dataset.statef; renderStateChips(); renderZoneList();
       });
       $('searchInput').addEventListener('input', function (e) {
-        state.search = e.target.value; renderZoneList();
+        state.search = e.target.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { renderZoneList(); }, 140);
       });
       $('sortSel').addEventListener('change', function (e) {
         state.sort = e.target.value; renderZoneList();
@@ -2442,15 +2790,22 @@
           saveZone(zone);
         }
       });
+      $('recordsTable').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-morerec]'); if (!b) return;
+        state.recordLimit = (state.recordLimit || 100) + 200;
+        renderStatus();
+      });
       $('recordsCsvBtn').addEventListener('click', function () {
         downloadBlob('jw-territory-s13-' + stamp() + '.csv', buildRecordsCsv(getRecords()), 'text/csv;charset=utf-8');
         toast('S-13 기록 CSV를 저장했어요');
       });
       $('memoChips').addEventListener('click', function (e) {
         const b = e.target.closest('[data-memof]'); if (!b) return;
-        state.memoFilter = b.dataset.memof; renderMemoChips(); renderMemoList();
+        state.memoFilter = b.dataset.memof; state.memoLimit = 100; renderMemoChips(); renderMemoList();
       });
       $('memoList').addEventListener('click', function (e) {
+        const more = e.target.closest('[data-morememo]');
+        if (more) { state.memoLimit = (state.memoLimit || 100) + 200; renderMemoList(); return; }
         const b = e.target.closest('[data-open-zone]'); if (!b) return;
         state.selectedZoneId = b.dataset.openZone; sset('jwt_zone', state.selectedZoneId);
         state.expandedUnits.add(b.dataset.openUnit);
@@ -2460,6 +2815,7 @@
       $('saveCongBtn').addEventListener('click', function () {
         const s = getSettings();
         s.congregation = $('congInput').value.trim() || '우리 회중';
+        s.congregationName = s.congregation;
         saveSettings(s);
         renderTopSub(); renderSampleBanner();
         toast('회중명을 저장했어요');
@@ -2539,7 +2895,18 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
     }
 
-    function init() {
+    async function init() {
+      VStore.onError = function (msg) { try { toast(msg); } catch (e) {} };
+      try { VStore.boot(); } catch (e) {}
+      const bootState = await Promise.race([
+        VStore.ready.then(function () { return 'ready'; }),
+        new Promise(function (r) { setTimeout(function () { r('timeout'); }, 15000); })
+      ]);
+      if (bootState === 'timeout') {
+        const bt = $('bootText');
+        if (bt) bt.textContent = '자료를 불러오지 못했어요. 잠시 후 화면을 다시 열어 주세요.';
+        return;
+      }
       ensureSeeded();
       state.tab = 'zones';
       const savedZone = sget('jwt_zone', '') || null;
@@ -2547,6 +2914,7 @@
       bindStatic();
       const savedTab = sget('jwt_tab', 'zones');
       switchTab(['zones', 'card', 'status', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones');
+      const bootEl = $('boot'); if (bootEl) bootEl.hidden = true;
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         window.addEventListener('load', function () {
           try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
@@ -2573,6 +2941,7 @@
       addRecord: addRecord, todayStr: todayStr, fmtDateShort: fmtDateShort, fmtDateFull: fmtDateFull, fmtDateTime: fmtDateTime,
       uid: uid, normalizeZone: normalizeZone, normalizeUnit: normalizeUnit,
       ENC_FORMAT: ENC_FORMAT, PBKDF2_ITERATIONS: PBKDF2_ITERATIONS,
+      VStore: VStore, mapUrl: mapUrl,
       _jget: jget, _jset: jset, _listKeys: listKeys
     };
     if (typeof window !== 'undefined') window.JWT = JWT;
