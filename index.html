@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html data-wide lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="author" content="전윤상">
+  <meta name="color-scheme" content="light dark">
+  <title>JW Territory</title>
+  <meta name="description" content="전자구역카드 — 구역·세대별 방문 상태, 전도인용 카드, S-13 방문내역, CSV 일괄 업로드와 암호화 백업">
+  <meta name="theme-color" content="#2E5A88">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="JW Territory">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --fill-2: #E9EBEF;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #111214;
+      --on-key: #FFFFFF;
+      --green: #0F6B3A;
+      --green-dot: #16A34A;
+      --green-soft: rgb(22 163 74 / .12);
+      --amber: #8A5206;
+      --amber-dot: #D97706;
+      --amber-soft: rgb(217 119 6 / .14);
+      --red: #B42318;
+      --red-soft: rgb(220 38 38 / .11);
+      --red-fill: #B42318;
+      --on-red-fill: #FFFFFF;
+      --accent: #2E5A88;
+      --accent-soft: rgb(46 90 136 / .10);
+      --shadow: 0 8px 28px rgb(0 0 0 / .14);
+      --r-card: 20px;
+      --r-part: 12px;
+      --tab-h: 66px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .08);
+        --fill-2: rgb(255 255 255 / .13);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --green: #6EE7A0;
+        --green-dot: #4ADE80;
+        --green-soft: rgb(74 222 128 / .16);
+        --amber: #FBBF24;
+        --amber-dot: #FBBF24;
+        --amber-soft: rgb(251 191 36 / .16);
+        --red: #F87171;
+        --red-soft: rgb(248 113 113 / .16);
+        --red-fill: #B42318;
+        --on-red-fill: #FFFFFF;
+        --accent: #8FB4E0;
+        --accent-soft: rgb(96 165 250 / .14);
+        --shadow: 0 10px 32px rgb(0 0 0 / .45);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { border: 0; background: none; cursor: pointer; min-height: 44px; transition: transform 120ms ease-out, opacity 120ms ease-out, background-color 120ms ease-out; }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .35; transform: none; cursor: default; }
+    a { color: inherit; }
+    .glyph { width: 20px; height: 20px; flex: 0 0 auto; display: inline-block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(var(--tab-h) + 30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    }
+
+    /* top */
+    .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 2px 2px 0; }
+    .brand-title { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .brand-sub { font-size: 13px; color: var(--quiet); margin-top: 3px; }
+    .banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--accent-soft); border-radius: 16px; padding: 6px 8px 6px 14px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.45; }
+    .banner .btn-inline { min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+
+    /* surfaces */
+    .card { background: var(--card); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; min-width: 0; }
+    .fill { background: var(--fill); border-radius: var(--r-part); }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .sec-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+    .sec-title.mb8 { margin-bottom: 8px; }
+    .sub-title { font-size: 14px; font-weight: 800; margin: 14px 0 6px; }
+    .hint { font-size: 12.5px; color: var(--quiet); line-height: 1.5; }
+    .empty { font-size: 14px; color: var(--quiet); text-align: center; line-height: 1.6; padding: 26px 14px; }
+
+    /* buttons */
+    .btn-key, .btn-soft, .btn-danger, .btn-danger-solid {
+      min-height: 46px; border-radius: 999px; padding: 0 18px; font-size: 15px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-key { background: var(--key); color: var(--on-key); }
+    .btn-soft { background: var(--fill); color: var(--text); }
+    .btn-danger { background: var(--red-soft); color: var(--red); }
+    .btn-danger-solid { background: var(--red-fill); color: var(--on-red-fill); }
+    .sm { min-height: 44px; padding: 0 14px; font-size: 13.5px; }
+    .grow { flex: 1; }
+    .block { width: 100%; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row.wrap { flex-wrap: wrap; }
+    .row.mt { margin-top: 10px; }
+    .iconbtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--quiet); background: var(--fill); flex: 0 0 auto; }
+    .linkbtn { min-height: 44px; padding: 0 6px; font-size: 13.5px; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* chips */
+    .chipscroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; min-width: 0; }
+    .chipscroll::-webkit-scrollbar { display: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      min-height: 44px; padding: 0 15px; border-radius: 999px; background: var(--fill); color: var(--text);
+      font-size: 14px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+    }
+    .chip.active { background: var(--key); color: var(--on-key); font-weight: 700; }
+    .chip .glyph { width: 16px; height: 16px; }
+    .chip.manage { padding-right: 2px; }
+    .chipx { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; color: inherit; border-radius: 999px; }
+    .chipx .glyph { width: 16px; height: 16px; }
+
+    /* inputs */
+    .input { width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); padding: 0 14px; font-size: 16px; }
+    .input::placeholder { color: var(--faint); }
+    .input:focus { outline: none; box-shadow: 0 0 0 2px var(--key); }
+    .textarea { min-height: 110px; padding: 12px 14px; line-height: 1.5; resize: vertical; display: block; }
+    .select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); padding: 0 38px 0 14px; font-size: 16px; font-weight: 600; }
+    .select:focus { outline: none; box-shadow: 0 0 0 2px var(--key); }
+    .selwrap { position: relative; min-width: 0; }
+    .selwrap .selico { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--quiet); width: 18px; height: 18px; }
+    .selwrap.tiny { flex: 0 0 104px; }
+    .field-label { display: block; font-size: 12.5px; font-weight: 700; color: var(--quiet); margin: 12px 0 5px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field > span { font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+    .field.span2 { grid-column: span 2; }
+
+    /* badges */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 1.3; }
+    .badge.hobyul, .badge.neutral { background: var(--fill); color: var(--quiet); }
+    .badge.abs1, .badge.abs2 { background: var(--amber-soft); color: var(--amber); }
+    .badge.done { background: var(--green-soft); color: var(--green); }
+    .badge.ban { background: var(--red-soft); color: var(--red); }
+    .badge.sample { background: var(--accent-soft); color: var(--accent); }
+
+    /* zones view */
+    .toolrow { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .searchbox { position: relative; flex: 1; min-width: 0; }
+    .searchbox .glyph { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--quiet); width: 18px; height: 18px; pointer-events: none; }
+    .searchbox input { width: 100%; min-height: 46px; border: 0; border-radius: 999px; background: var(--card); padding: 0 14px 0 38px; font-size: 16px; color: var(--text); }
+    .searchbox input::placeholder { color: var(--faint); }
+    .searchbox input:focus { outline: none; box-shadow: 0 0 0 2px var(--key); }
+    .zone-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+    .zone-list > * { min-width: 0; }
+    .zcard { display: block; width: 100%; text-align: left; background: var(--card); border-radius: var(--r-card); padding: 15px 16px 14px; color: var(--text); min-height: 88px; }
+    .zrow1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .znum { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+    .zname { font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; min-width: 0; }
+    .zrow1 .badge { margin-left: auto; }
+    .zmeta { margin-top: 4px; font-size: 13px; color: var(--quiet); line-height: 1.35; }
+    .zprog { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+    .bar { flex: 1; height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; min-width: 30px; }
+    .bar i { display: block; height: 100%; background: var(--key); border-radius: 999px; }
+    .zprog-label { font-size: 12.5px; color: var(--quiet); white-space: nowrap; font-weight: 600; }
+
+    /* card view */
+    .chead { margin-top: 14px; }
+    .chead-last { margin-top: 6px; font-size: 13px; color: var(--quiet); }
+    .chead-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--quiet); }
+    .chead-stats b { color: var(--text); font-weight: 800; font-size: 14.5px; }
+    .chead-links { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+    .maplink { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .maplink .glyph { width: 18px; height: 18px; }
+    .donebox { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--green-soft); border-radius: 14px; padding: 8px 10px 8px 12px; }
+    .donebox > .glyph { color: var(--green); width: 22px; height: 22px; }
+    .donebox-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 12.5px; color: var(--quiet); }
+    .donebox-text b { font-size: 14.5px; color: var(--green); }
+    .donebox .btn-soft { background: var(--card); }
+
+    .bld { padding: 14px 14px 8px; }
+    .bld-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px; }
+    .bld-title { min-width: 0; }
+    .bld-addr { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .bld-sub { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+    .bld-toggle { flex: 0 0 auto; font-size: 13px; }
+    .units { display: flex; flex-direction: column; gap: 2px; }
+    .unit { border-radius: 12px; }
+    .unit.banned { background: var(--red-soft); }
+    .unit-row { display: flex; align-items: center; min-height: 48px; }
+    .unit-main { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 4px 6px 10px; border-radius: 12px; }
+    .sdot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: transparent; border: 1.5px solid var(--faint); }
+    .sdot.s1 { background: var(--green-dot); border-color: var(--green-dot); }
+    .sdot.s2 { background: var(--amber-dot); border-color: var(--amber-dot); }
+    .sdot.s3 { background: var(--red); border-color: var(--red); }
+    .uaddr { font-size: 15px; font-weight: 700; flex: 0 0 auto; }
+    .umemo { font-size: 12.5px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .ustate { margin-left: auto; flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--fill); color: var(--quiet); }
+    .ustate.s1 { background: var(--green-soft); color: var(--green); }
+    .ustate.s2 { background: var(--amber-soft); color: var(--amber); }
+    .ustate.s3 { background: var(--red-fill); color: var(--on-red-fill); }
+    .unit.banned .uaddr { color: var(--red); }
+    .unit-more { width: 44px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; color: var(--quiet); border-radius: 12px; flex: 0 0 auto; }
+    .glyph.rot { transform: rotate(180deg); }
+    .unit-detail { padding: 4px 8px 12px 28px; display: flex; flex-direction: column; gap: 8px; }
+    .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--fill); padding: 4px; border-radius: 14px; }
+    .segbtn { min-height: 44px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--quiet); padding: 0 2px; }
+    .segbtn.active { background: var(--key); color: var(--on-key); }
+    .unit-detail .input { background: var(--card); }
+    .card-actions { position: sticky; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 6px); z-index: 10; display: flex; gap: 8px; background: var(--ground); padding: 10px 0 4px; margin-top: 2px; }
+
+    /* status view */
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .tile { background: var(--card); border-radius: var(--r-card); padding: 14px 14px 13px; min-width: 0; }
+    .tile-label { font-size: 12.5px; color: var(--quiet); font-weight: 600; }
+    .tile-val { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-top: 6px; }
+    .tile-val small { font-size: 60%; font-weight: 700; color: var(--quiet); margin-left: 2px; }
+    .tile-sub { font-size: 12px; color: var(--quiet); margin-top: 5px; line-height: 1.4; }
+    .round-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; min-height: 44px; }
+    .round-name { font-size: 14.5px; font-weight: 800; min-width: 48px; flex: 0 0 auto; }
+    .round-mid { flex: 1; min-width: 30px; }
+    .round-count { font-size: 13px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+    .tablewrap { overflow-x: auto; min-width: 0; -webkit-overflow-scrolling: touch; }
+    .rtable { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
+    .rtable th { text-align: left; font-size: 12px; font-weight: 700; color: var(--quiet); padding: 8px 8px 8px 0; white-space: nowrap; }
+    .rtable td { padding: 9px 8px 9px 0; vertical-align: top; white-space: nowrap; }
+    .rtable td.memo-cell { white-space: normal; min-width: 140px; max-width: 220px; }
+    .rtable tr.undone td { color: var(--faint); text-decoration: line-through; }
+    .memo-item { display: block; width: 100%; text-align: left; background: var(--fill); border-radius: 14px; padding: 12px 14px; margin-top: 8px; min-height: 44px; }
+    .memo-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .memo-zone { font-size: 13px; font-weight: 800; }
+    .memo-addr { font-size: 13.5px; font-weight: 700; margin-top: 4px; }
+    .memo-text { font-size: 13px; color: var(--quiet); margin-top: 3px; line-height: 1.45; }
+
+    /* manage view */
+    .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .edunits { display: flex; flex-direction: column; gap: 10px; }
+    .edunit { background: var(--fill); border-radius: 14px; padding: 8px 12px 8px; }
+    .edunit-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+    .edunit-no { width: 22px; height: 22px; border-radius: 50%; background: var(--card); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+    .edunit-head .hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .edunit .iconbtn { background: var(--card); color: var(--quiet); }
+    .edgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .edgrid .input { background: var(--card); }
+    .edgrid .span-full { grid-column: span 2; }
+    .edunit-foot { display: flex; align-items: center; margin-top: 2px; }
+    .sw-wrap { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--text); }
+    .sw { width: 44px; height: 26px; border-radius: 999px; background: var(--card); position: relative; display: inline-block; flex: 0 0 auto; border: 1.5px solid var(--faint); }
+    .sw i { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; border-radius: 50%; background: var(--quiet); transition: left 150ms ease-out, background-color 150ms ease-out; }
+    .sw.on { background: var(--red-fill); border-color: var(--red-fill); }
+    .sw.on i { left: 21px; background: #FFFFFF; }
+
+    .details { margin-top: 10px; }
+    .details summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--quiet); list-style: none; }
+    .details summary::-webkit-details-marker { display: none; }
+    .details summary .glyph { width: 16px; height: 16px; }
+    .details[open] summary .glyph { transform: rotate(90deg); }
+    .details .textarea { margin-top: 6px; }
+    .details .btn-soft { margin-top: 8px; }
+    .enc-box { margin-top: 14px; background: var(--fill); border-radius: 16px; padding: 14px; }
+    .enc-box .sub-title { margin-top: 0; }
+    .enc-box .input { background: var(--card); }
+    .enc-box .row { margin-top: 10px; }
+    .notice { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; border-radius: 12px; padding: 10px 12px; margin-top: 10px; background: var(--fill); }
+    .notice .glyph { width: 18px; height: 18px; margin-top: 1px; }
+    .notice.warn { background: var(--amber-soft); color: var(--amber); }
+    .notice.ok { background: var(--green-soft); color: var(--green); }
+    .notice.bad { background: var(--red-soft); color: var(--red); }
+    .enc-box .notice { background: var(--card); }
+    .enc-box .notice.warn { background: var(--amber-soft); }
+    .enc-box .notice.ok { background: var(--green-soft); }
+    .enc-box .notice.bad { background: var(--red-soft); }
+    .danger-zone { margin-top: 12px; }
+    .confirm-box { margin-top: 10px; background: var(--red-soft); border-radius: 14px; padding: 12px 14px; }
+    .confirm-box b { font-size: 14.5px; color: var(--red); }
+    .confirm-box p { font-size: 13px; color: var(--text); margin: 4px 0 10px; line-height: 1.5; }
+
+    /* tabbar */
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--card);
+      padding: 6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+      display: flex; justify-content: center;
+    }
+    @supports (background: color-mix(in srgb, red, blue)) {
+      .tabbar { background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    }
+    .tabbar-inner { width: 100%; max-width: 960px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .tab-btn { min-height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; font-weight: 600; color: var(--quiet); background: transparent; padding: 4px 0; }
+    .tab-btn .glyph { width: 22px; height: 22px; }
+    .tab-btn.active { color: var(--text); background: var(--fill); font-weight: 800; }
+
+    /* toast */
+    .toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 12px); z-index: 60; background: #1B1D22; color: #F4F5F7; padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 160ms ease-out, transform 160ms ease-out; max-width: calc(100vw - 40px); text-align: center; }
+    @media (prefers-color-scheme: dark) { .toast { background: #F4F5F7; color: #111214; } }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* sheet */
+    .overlay { position: fixed; inset: 0; z-index: 80; background: rgb(0 0 0 / .42); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--card); border-radius: 24px 24px 0 0; padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow: var(--shadow); }
+    .sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--fill-2); margin: 2px auto 4px; }
+    .sheet-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; padding: 8px 0 2px; text-wrap: balance; }
+    .sheet-body { padding-top: 6px; }
+    .sheet-body > * + * { margin-top: 10px; }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .summarybox { padding: 12px 14px; }
+    .sum-title { font-size: 15px; font-weight: 800; }
+    .sum-line { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--quiet); }
+    .sum-line b { color: var(--text); font-size: 14.5px; }
+    .confirm-msg { font-size: 14.5px; line-height: 1.55; color: var(--text); }
+    .confirm-msg b { font-weight: 800; }
+    body.sheet-open { overflow: hidden; }
+
+    @media (min-width: 640px) {
+      .overlay { align-items: center; }
+      .sheet { border-radius: 24px; padding-bottom: 18px; max-height: 82vh; }
+      .sheet-handle { display: none; }
+    }
+    @media (min-width: 720px) {
+      .zone-list { grid-template-columns: repeat(2, 1fr); }
+      .tiles { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+    <symbol id="glyph-map-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.3 7-11a7 7 0 10-14 0c0 5.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="glyph-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></symbol>
+    <symbol id="glyph-upload" viewBox="0 0 24 24"><path d="M12 20V9M7.5 13l4.5-4.5 4.5 4.5M5 4h14"/></symbol>
+    <symbol id="glyph-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+    <symbol id="glyph-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></symbol>
+    <symbol id="glyph-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+    <symbol id="glyph-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.7h.01"/></symbol>
+    <symbol id="glyph-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="glyph-chart-bar" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+    <symbol id="glyph-settings" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h4M14 17h6"/><circle cx="15" cy="7" r="2.2"/><circle cx="11" cy="17" r="2.2"/></symbol>
+    <symbol id="glyph-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="glyph-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">JW Territory</h1>
+        <div class="brand-sub" id="brandSub">우리 회중 · 전자구역카드</div>
+      </div>
+    </header>
+
+    <div class="banner" id="sampleBanner" hidden>
+      <div>지금 보이는 건 <b>가상의 샘플 구역</b>이에요. 실제 세대 정보가 아니에요.</div>
+      <button type="button" class="btn-inline" id="clearSampleBtn">샘플 지우기</button>
+    </div>
+
+    <!-- 구역 -->
+    <section id="view-zones" class="view">
+      <div class="chipscroll" id="groupChips" aria-label="그룹 필터"></div>
+      <div class="chipscroll" id="stateChips" aria-label="상태 필터"></div>
+      <div class="toolrow">
+        <div class="searchbox">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          <input id="searchInput" type="search" placeholder="번호 · 이름 · 주소 · 메모 검색" autocomplete="off" aria-label="구역 검색">
+        </div>
+        <div class="selwrap tiny">
+          <select id="sortSel" class="select" aria-label="정렬">
+            <option value="번호순">번호순</option>
+            <option value="최근순">최근순</option>
+            <option value="오래된순">오래된순</option>
+          </select>
+          <svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+        </div>
+      </div>
+      <div id="zoneList" class="zone-list"></div>
+      <button type="button" id="addZoneBtn" class="btn-key block"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>새 구역 추가</button>
+    </section>
+
+    <!-- 카드 -->
+    <section id="view-card" class="view" hidden>
+      <div id="cardTop"></div>
+      <div id="cardBuildings"></div>
+      <div id="cardActions"></div>
+    </section>
+
+    <!-- 현황 -->
+    <section id="view-status" class="view" hidden>
+      <div id="statTiles" class="tiles"></div>
+      <div class="card" id="roundSummary"></div>
+      <div class="card">
+        <div class="sec-head">
+          <h2 class="sec-title">방문내역 · 구역 배정 기록 (S-13)</h2>
+          <button type="button" id="recordsCsvBtn" class="btn-soft sm"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>CSV</button>
+        </div>
+        <div class="tablewrap" id="recordsTable"></div>
+      </div>
+      <div class="card">
+        <h2 class="sec-title mb8">메모 모아보기</h2>
+        <div class="chipscroll" id="memoChips" aria-label="메모 필터"></div>
+        <div id="memoList"></div>
+      </div>
+    </section>
+
+    <!-- 관리 -->
+    <section id="view-manage" class="view" hidden>
+      <div class="card">
+        <h2 class="sec-title">회중 설정</h2>
+        <label class="field-label" for="congInput">회중명</label>
+        <div class="row">
+          <input id="congInput" class="input" type="text" placeholder="우리 회중" maxlength="40" autocomplete="off">
+          <button type="button" id="saveCongBtn" class="btn-key">저장</button>
+        </div>
+        <p class="hint" style="margin-top:8px">앱 제목 아래에 표시돼요. 기본값은 ‘우리 회중’.</p>
+      </div>
+
+      <div class="card" id="editorCard">
+        <div class="sec-head">
+          <h2 class="sec-title">구역 편집기</h2>
+          <button type="button" id="editorNewBtn" class="btn-soft sm"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>새 구역</button>
+        </div>
+        <div id="editorBody"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">CSV 일괄 업로드</h2>
+        <p class="hint" style="margin-top:6px">한 줄이 세대 하나예요. 컬럼: <b>구역번호, 구역명, 그룹, 도로명, 번지, 건물명, 세부주소, 금지, 메모</b><br>같은 구역번호 행은 한 구역으로 묶이고, 이미 있는 구역번호는 새 내용으로 덮어써요.</p>
+        <div class="row wrap" style="margin-top:10px">
+          <button type="button" id="csvPickBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>CSV 파일 선택</button>
+          <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" hidden>
+          <button type="button" id="sampleCsvBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>샘플 CSV 양식</button>
+          <button type="button" id="exportCsvBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>전체 구역 CSV 내보내기</button>
+        </div>
+        <details class="details">
+          <summary><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>CSV 내용 직접 붙여넣기</summary>
+          <textarea id="csvPaste" class="input textarea" rows="5" placeholder="구역번호,구역명,그룹,도로명,번지,건물명,세부주소,금지,메모&#10;101,예시로 10길,상가,예시로 10길,12,샘플빌라,101호,,"></textarea>
+          <button type="button" id="csvPasteBtn" class="btn-soft">붙여넣은 CSV 읽기</button>
+        </details>
+        <div id="csvPreview"></div>
+        <p class="hint" style="margin-top:8px">엑셀에서는 <b>CSV UTF-8(쉼표로 구분)</b>로 저장해 올려 주세요. 기존에 쓰던 엑셀 구역 파일도 CSV로 저장하면 그대로 올릴 수 있어요.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">백업 · 복원</h2>
+        <p class="hint" style="margin-top:6px">구역·세대·기록·설정을 한 파일로 저장해요. 다른 기기로 옮기거나 실수로 지웠을 때 되살릴 수 있어요.</p>
+        <div class="row wrap" style="margin-top:10px">
+          <button type="button" id="jsonSaveBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>JSON 백업 저장</button>
+          <button type="button" id="jsonLoadBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>JSON 백업 불러오기</button>
+          <input id="jsonFile" type="file" accept=".json,application/json,text/plain" hidden>
+        </div>
+
+        <div class="enc-box" id="encBox">
+          <h3 class="sub-title"><svg class="glyph" aria-hidden="true" style="vertical-align:-4px;margin-right:4px"><use href="#glyph-lock"></use></svg>암호화 백업 (.enc)</h3>
+          <p class="hint">PBKDF2-SHA-256 200,000회로 비밀번호를 키로 바꿔 <b>AES-256-GCM</b>으로 암호화해요. 비밀번호는 어디에도 저장되지 않으며, 잊으면 복구할 수 없어요.</p>
+          <div id="encUnsupported" class="notice warn" hidden>
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg>
+            <span>이 환경은 브라우저 암호화(crypto.subtle)를 지원하지 않아 암호화 백업을 만들거나 열 수 없어요. 일반 JSON 백업을 이용해 주세요.</span>
+          </div>
+          <label class="field-label" for="encPass">비밀번호 (8자 이상, 12자 이상 권장)</label>
+          <input id="encPass" class="input" type="password" autocomplete="new-password" placeholder="8자 이상">
+          <label class="field-label" for="encPass2">비밀번호 확인 (저장할 때)</label>
+          <input id="encPass2" class="input" type="password" autocomplete="new-password" placeholder="같은 비밀번호 다시 입력">
+          <div class="row wrap">
+            <button type="button" id="encSaveBtn" class="btn-key"><svg class="glyph" aria-hidden="true"><use href="#glyph-lock"></use></svg>암호화 저장 (.enc)</button>
+          </div>
+          <div class="row wrap">
+            <button type="button" id="encPickBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>암호화 파일 선택 (.enc)</button>
+            <input id="encFile" type="file" accept=".enc,.json,application/json,text/plain" hidden>
+            <button type="button" id="encLoadBtn" class="btn-key" hidden>비밀번호로 열기</button>
+          </div>
+          <div id="encFileInfo" class="hint" style="margin-top:8px"></div>
+          <div id="encMsg" class="notice" hidden></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">전도인 명단</h2>
+        <p class="hint" style="margin-top:6px">구역을 완료할 때 방문자로 고를 수 있어요.</p>
+        <div class="row" style="margin-top:10px">
+          <input id="pubInput" class="input" type="text" placeholder="이름" maxlength="30" autocomplete="off">
+          <button type="button" id="pubAddBtn" class="btn-soft">추가</button>
+        </div>
+        <div id="pubList" class="chips" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">그룹 관리</h2>
+        <p class="hint" style="margin-top:6px">구역 탭의 필터 칩이에요. 그룹을 지워도 구역에 적힌 그룹 이름은 남아요.</p>
+        <div class="row" style="margin-top:10px">
+          <input id="grpInput" class="input" type="text" placeholder="새 그룹 이름" maxlength="16" autocomplete="off">
+          <button type="button" id="grpAddBtn" class="btn-soft">추가</button>
+        </div>
+        <div id="grpList" class="chips" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">샘플 · 초기화</h2>
+        <div class="row wrap" style="margin-top:10px">
+          <button type="button" id="sampleAddBtn" class="btn-soft">샘플 데이터 넣기</button>
+        </div>
+        <p class="hint" style="margin-top:8px">모든 데이터는 이 기기의 저장소에만 보관되고 서버로 보내지 않아요. 암호화 백업 파일(.enc)도 비밀번호를 아는 사람만 열 수 있어요.</p>
+        <div id="resetArea" class="danger-zone">
+          <button type="button" id="resetBtn" class="btn-danger"><svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>전체 초기화</button>
+          <div id="resetConfirm" class="confirm-box" hidden>
+            <b>정말 모두 지우시겠어요?</b>
+            <p>이 기기의 구역 · 세대 · 기록 · 전도인 명단 · 그룹이 영구 삭제돼요.</p>
+            <div class="row wrap">
+              <button type="button" id="resetYesBtn" class="btn-danger-solid">지우기</button>
+              <button type="button" id="resetNoBtn" class="btn-soft">취소</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabbar" role="tablist" aria-label="화면">
+    <div class="tabbar-inner">
+      <button type="button" class="tab-btn" data-tab="zones" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-list"></use></svg>구역</button>
+      <button type="button" class="tab-btn" data-tab="card" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>카드</button>
+      <button type="button" class="tab-btn" data-tab="status" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-chart-bar"></use></svg>현황(S-13)</button>
+      <button type="button" class="tab-btn" data-tab="manage" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>관리</button>
+    </div>
+  </nav>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ============================================================
+       Utilities
+       ============================================================ */
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function todayStr() { return ymd(new Date()); }
+    function hhmm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+    function stamp() { const d = new Date(); return ymd(d).replace(/-/g, '') + '-' + pad2(d.getHours()) + pad2(d.getMinutes()); }
+    function uid(prefix) {
+      return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+    function naturalCompare(a, b) {
+      a = String(a == null ? '' : a); b = String(b == null ? '' : b);
+      const ax = a.match(/(\d+|\D+)/g) || []; const bx = b.match(/(\d+|\D+)/g) || [];
+      const n = Math.max(ax.length, bx.length);
+      for (let i = 0; i < n; i++) {
+        const x = ax[i], y = bx[i];
+        if (x === undefined) return -1;
+        if (y === undefined) return 1;
+        const nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
+        if (nx && ny) {
+          const d = parseInt(x, 10) - parseInt(y, 10);
+          if (d) return d;
+          if (x.length !== y.length) return x.length - y.length;
+        } else if (x !== y) {
+          return x < y ? -1 : 1;
+        }
+      }
+      return 0;
+    }
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    function str(v) { return String(v == null ? '' : v); }
+    function parseDateStr(s) {
+      const p = String(s || '').split('-');
+      return new Date(parseInt(p[0], 10) || 1970, (parseInt(p[1], 10) || 1) - 1, parseInt(p[2], 10) || 1);
+    }
+    function addMonths(d, n) {
+      const dt = new Date(d.getTime()); const day = dt.getDate();
+      dt.setDate(1); dt.setMonth(dt.getMonth() + n);
+      const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+      dt.setDate(Math.min(day, last));
+      return dt;
+    }
+    function fmtDateFull(s) {
+      const v = str(s).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return v || '';
+      return v.slice(0, 4) + '.' + v.slice(5, 7) + '.' + v.slice(8, 10);
+    }
+    function fmtDateShort(s) {
+      const v = str(s).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return v || '';
+      const thisYear = String(new Date().getFullYear());
+      return v.slice(0, 4) === thisYear ? v.slice(5, 7) + '.' + v.slice(8, 10) : v.slice(0, 4) + '.' + v.slice(5, 7) + '.' + v.slice(8, 10);
+    }
+    function fmtDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return str(iso).slice(0, 10);
+      return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    /* ============================================================
+       Storage (localStorage, separated keys)
+       ============================================================ */
+    const memStore = (function () {
+      const data = {};
+      return {
+        getItem(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+        setItem(k, v) { data[k] = String(v); },
+        removeItem(k) { delete data[k]; },
+        key(i) { return Object.keys(data)[i] == null ? null : Object.keys(data)[i]; },
+        get length() { return Object.keys(data).length; }
+      };
+    })();
+    const LS = (typeof localStorage !== 'undefined' && localStorage) ? localStorage : memStore;
+
+    const SETTINGS_KEY = 'jwt_settings';
+    const GROUPS_KEY = 'jwt_groups';
+    const PUBS_KEY = 'jwt_publishers';
+    const RECORDS_KEY = 'jwt_records';
+    const ZONE_PREFIX = 'jwt_t:';
+    const SEED_KEY = 'jwt_seeded';
+
+    function jget(key, fb) {
+      try { const raw = LS.getItem(key); return raw == null ? fb : JSON.parse(raw); } catch (e) { return fb; }
+    }
+    function jset(key, val) {
+      try { LS.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+    }
+    function jdel(key) { try { LS.removeItem(key); } catch (e) {} }
+    function listKeys(prefix) {
+      const out = [];
+      try {
+        for (let i = 0; i < LS.length; i++) {
+          const k = LS.key(i);
+          if (typeof k === 'string' && k.indexOf(prefix) === 0) out.push(k);
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    const DEFAULT_GROUPS = ['상가', '화', '수', '목', '토', '일', '아파트', '편지', '전화', '비공식', '편의점'];
+    const STATUSES = ['호별', '부재1', '부재2', '완료'];
+    const STATE_LABEL = ['미방문', '만남', '부재', '방문금지'];
+    const ENC_FORMAT = 'jw-territory-enc-v1';
+    const PBKDF2_ITERATIONS = 200000;
+
+    function getSettings() {
+      const s = jget(SETTINGS_KEY, null);
+      const out = Object.assign({ congregation: '우리 회중' }, (s && typeof s === 'object') ? s : {});
+      if (!out.congregation) out.congregation = '우리 회중';
+      return out;
+    }
+    function saveSettings(s) { jset(SETTINGS_KEY, s); }
+    function getGroups() {
+      const g = jget(GROUPS_KEY, null);
+      if (!Array.isArray(g)) return DEFAULT_GROUPS.slice();
+      return g.filter(function (x) { return typeof x === 'string'; });
+    }
+    function saveGroups(g) { jset(GROUPS_KEY, g); }
+    function getPublishers() {
+      const p = jget(PUBS_KEY, null);
+      if (!Array.isArray(p)) return [];
+      return p.filter(function (x) { return typeof x === 'string'; });
+    }
+    function savePublishers(p) { jset(PUBS_KEY, p); }
+    function getRecords() {
+      const r = jget(RECORDS_KEY, null);
+      return Array.isArray(r) ? r : [];
+    }
+    function saveRecords(r) { jset(RECORDS_KEY, r); }
+    function addRecord(rec) {
+      const nowD = new Date();
+      const base = { id: uid('r'), at: nowD.toISOString(), date: todayStr(), time: hhmm(nowD) };
+      const full = Object.assign({}, base, rec);
+      if (!rec || rec.time == null) {
+        const d = (rec && rec.at) ? new Date(rec.at) : nowD;
+        full.time = isNaN(d.getTime()) ? '' : hhmm(d);
+      }
+      const list = getRecords();
+      list.push(full);
+      saveRecords(list);
+      return full;
+    }
+    function getZoneIds() {
+      return listKeys(ZONE_PREFIX).map(function (k) { return k.slice(ZONE_PREFIX.length); });
+    }
+    function normalizeUnit(u) {
+      u = u || {};
+      const rawState = parseInt(u.state, 10);
+      const banned = !!(u.banned || rawState === 3);
+      let state = (rawState === 0 || rawState === 1 || rawState === 2 || rawState === 3) ? rawState : (banned ? 3 : 0);
+      if (banned) state = 3;
+      return {
+        id: u.id ? String(u.id) : uid('u'),
+        road: str(u.road), num: str(u.num), building: str(u.building), detail: str(u.detail),
+        banned: state === 3,
+        state: state,
+        memo: str(u.memo),
+        lastVisit: str(u.lastVisit)
+      };
+    }
+    function normalizeZone(z, id) {
+      z = (z && typeof z === 'object') ? z : {};
+      let cr = null;
+      if (z.completedRound != null && z.completedRound !== '') { const n = parseInt(z.completedRound, 10); if (n >= 1) cr = n; }
+      const status = STATUSES.indexOf(z.status) >= 0 ? z.status : '호별';
+      const round = Math.max(1, parseInt(z.round, 10) || 1);
+      if (status === '완료' && cr == null) cr = round;
+      if (cr != null && cr >= round && status !== '완료') cr = round - 1 >= 1 ? round - 1 : null;
+      const out = {
+        id: z.id ? String(z.id) : (id || uid('z')),
+        number: str(z.number),
+        name: str(z.name),
+        group: str(z.group),
+        round: round,
+        status: status,
+        lastVisit: str(z.lastVisit),
+        lastVisitor: str(z.lastVisitor),
+        completedAt: str(z.completedAt),
+        completedRound: cr,
+        prevStatus: (STATUSES.indexOf(z.prevStatus) >= 0 && z.prevStatus !== '완료') ? z.prevStatus : '호별',
+        doneBuildings: (z.doneBuildings && typeof z.doneBuildings === 'object') ? z.doneBuildings : {},
+        sample: !!z.sample,
+        units: []
+      };
+      const us = Array.isArray(z.units) ? z.units : [];
+      out.units = us.map(function (u) { return normalizeUnit(u); });
+      return out;
+    }
+    function loadZone(id) {
+      const z = jget(ZONE_PREFIX + id, null);
+      return z ? normalizeZone(z, id) : null;
+    }
+    function saveZone(z) { jset(ZONE_PREFIX + z.id, z); }
+    function loadZones() {
+      return getZoneIds().map(loadZone).filter(function (z) { return !!z; });
+    }
+    function deleteZone(id) { jdel(ZONE_PREFIX + id); }
+
+    function bkey(u) { return str(u.road) + '|' + str(u.num) + '|' + str(u.building); }
+    function effState(u, zone) {
+      if (u.banned || u.state === 3) return 3;
+      if (u.state === 1 || u.state === 2) return u.state;
+      const db = zone.doneBuildings || {};
+      return db[bkey(u)] ? 1 : 0;
+    }
+    function materializeBuilding(zone, key) {
+      zone.doneBuildings = zone.doneBuildings || {};
+      if (!zone.doneBuildings[key]) return;
+      (zone.units || []).forEach(function (u) {
+        if (bkey(u) === key && !u.banned && (!u.state || u.state === 0)) u.state = 1;
+      });
+      delete zone.doneBuildings[key];
+    }
+    function zoneStats(zone) {
+      let met = 0, absent = 0, banned = 0, unvisited = 0, memo = 0;
+      (zone.units || []).forEach(function (u) {
+        const s = effState(u, zone);
+        if (s === 1) met++; else if (s === 2) absent++; else if (s === 3) banned++; else unvisited++;
+        if (u.memo && String(u.memo).trim()) memo++;
+      });
+      const total = (zone.units || []).length;
+      return { met: met, absent: absent, banned: banned, unvisited: unvisited, memo: memo, total: total, pct: total ? Math.round(met * 100 / total) : 0 };
+    }
+    function groupBuildings(zone) {
+      const map = new Map();
+      (zone.units || []).forEach(function (u) {
+        const key = bkey(u);
+        if (!map.has(key)) map.set(key, { key: key, road: str(u.road), num: str(u.num), building: str(u.building), units: [] });
+        map.get(key).units.push(u);
+      });
+      const arr = Array.from(map.values());
+      arr.forEach(function (b) { b.units.sort(function (a, c) { return naturalCompare(a.detail, c.detail) || naturalCompare(a.id, c.id); }); });
+      arr.sort(function (a, c) { return naturalCompare(a.road + ' ' + a.num + ' ' + a.building, c.road + ' ' + c.num + ' ' + c.building); });
+      return arr;
+    }
+    function setUnitState(zone, unitId, s, opts) {
+      opts = opts || {};
+      const u = (zone.units || []).find(function (x) { return x.id === unitId; });
+      if (!u) return null;
+      s = parseInt(s, 10); if (!(s >= 0 && s <= 3)) s = 0;
+      const key = bkey(u);
+      if (opts.materialize !== false && zone.doneBuildings && zone.doneBuildings[key]) {
+        materializeBuilding(zone, key);
+        u.state = (u.state === 0 && !u.banned) ? 1 : u.state;
+        u.banned = (u.state === 3);
+        // 돌아온 상태가 "건물 완료"에 의해 생긴 만남(1)이면 그대로 두고, 새 상태로 덮어쓴다
+      }
+      u.state = s; u.banned = (s === 3);
+      const date = opts.date || todayStr();
+      if (s === 1 || s === 2) u.lastVisit = date;
+      if (s === 1 || s === 2 || s === 3) zone.lastVisit = date;
+      saveZone(zone);
+      return u;
+    }
+    function cycleUnit(zone, unitId, opts) {
+      const u = (zone.units || []).find(function (x) { return x.id === unitId; });
+      if (!u) return null;
+      const cur = effState(u, zone);
+      const next = (cur + 1) % 4;
+      setUnitState(zone, unitId, next, opts);
+      return next;
+    }
+    function toggleBuilding(zone, key, opts) {
+      zone.doneBuildings = zone.doneBuildings || {};
+      const b = groupBuildings(zone).find(function (x) { return x.key === key; });
+      if (!b) return false;
+      const isDone = !!zone.doneBuildings[key] || (b.units.length > 0 && b.units.every(function (u) { return effState(u, zone) !== 0; }));
+      if (isDone) {
+        b.units.forEach(function (u) { if (!u.banned) { u.state = 0; u.lastVisit = ''; } });
+        delete zone.doneBuildings[key];
+        saveZone(zone);
+        return false;
+      }
+      zone.doneBuildings[key] = true;
+      zone.lastVisit = (opts && opts.date) || todayStr();
+      saveZone(zone);
+      return true;
+    }
+
+    /* ============================================================
+       S-13 : 완료 / 되돌림 / 새 회차 / 배정
+       ============================================================ */
+    function completeZone(zoneId, opts) {
+      opts = opts || {};
+      const zone = loadZone(zoneId);
+      if (!zone) return { ok: false, reason: 'missing' };
+      if (zone.status === '완료') return { ok: false, reason: 'already' };
+      const st = zoneStats(zone);
+      const now = opts.now || new Date().toISOString();
+      const date = opts.date || todayStr();
+      const round = zone.round;
+      zone.prevStatus = zone.status;
+      zone.status = '완료';
+      zone.completedAt = now;
+      zone.completedRound = round;
+      zone.lastVisit = date;
+      zone.lastVisitor = opts.visitor || '';
+      saveZone(zone);
+      const rec = addRecord({
+        type: '완료', at: now, date: date, zoneId: zone.id, zoneNumber: zone.number, zoneName: zone.name,
+        round: round, visitor: opts.visitor || '', met: st.met, absent: st.absent, banned: st.banned,
+        total: st.total, memo: opts.memo || '', undone: false, sample: !!zone.sample
+      });
+      return { ok: true, zone: zone, record: rec, stats: st };
+    }
+    function reopenZone(zoneId, opts) {
+      opts = opts || {};
+      const zone = loadZone(zoneId);
+      if (!zone) return { ok: false, reason: 'missing' };
+      if (zone.status !== '완료') return { ok: false, reason: 'notdone' };
+      const recs = getRecords();
+      let changed = false;
+      for (let i = recs.length - 1; i >= 0; i--) {
+        const r = recs[i];
+        if (r.type === '완료' && !r.undone && r.zoneId === zone.id && (r.round === zone.completedRound || r.round === zone.round)) {
+          r.undone = true; r.undoneAt = opts.now || new Date().toISOString(); changed = true; break;
+        }
+      }
+      if (changed) saveRecords(recs);
+      zone.status = (zone.prevStatus && zone.prevStatus !== '완료') ? zone.prevStatus : '호별';
+      zone.completedAt = '';
+      zone.completedRound = (zone.round > 1) ? zone.round - 1 : null;
+      saveZone(zone);
+      return { ok: true, zone: zone };
+    }
+    function startNewRound(zoneId, opts) {
+      opts = opts || {};
+      const zone = loadZone(zoneId);
+      if (!zone) return { ok: false, reason: 'missing' };
+      if (zone.status !== '완료') return { ok: false, reason: 'notdone' };
+      zone.round = zone.round + 1;
+      zone.status = '호별';
+      zone.prevStatus = '호별';
+      zone.completedAt = '';
+      zone.completedRound = zone.round - 1;
+      zone.doneBuildings = {};
+      (zone.units || []).forEach(function (u) {
+        u.state = u.banned ? 3 : 0;
+        u.lastVisit = '';
+      });
+      saveZone(zone);
+      const st = zoneStats(zone);
+      addRecord({
+        type: '새 회차', at: opts.now || new Date().toISOString(), date: opts.date || todayStr(),
+        zoneId: zone.id, zoneNumber: zone.number, zoneName: zone.name, round: zone.round,
+        visitor: '', met: 0, absent: 0, banned: st.banned, total: (zone.units || []).length,
+        memo: '', undone: false, sample: !!zone.sample
+      });
+      return { ok: true, zone: zone };
+    }
+    function createZone(data, opts) {
+      opts = opts || {};
+      const zone = normalizeZone({
+        id: uid('z'), number: str(data.number).trim(), name: str(data.name).trim(), group: str(data.group).trim(),
+        round: Math.max(1, parseInt(data.round, 10) || 1), status: '호별', units: []
+      }, null);
+      saveZone(zone);
+      if (opts.record !== false) {
+        addRecord({
+          type: '배정', at: opts.now || new Date().toISOString(), date: opts.date || todayStr(),
+          zoneId: zone.id, zoneNumber: zone.number, zoneName: zone.name, round: zone.round,
+          visitor: '', met: 0, absent: 0, banned: 0, total: 0, memo: opts.memo || '구역 추가', undone: false
+        });
+      }
+      return zone;
+    }
+
+    /* ============================================================
+       Filter / sort / stats
+       ============================================================ */
+    function filterZones(zones, f, opts) {
+      f = f || {};
+      const q = str(f.search).trim().toLowerCase();
+      const today = (opts && opts.today) || todayStr();
+      return (zones || []).filter(function (z) {
+        if (f.group && f.group !== '전체' && str(z.group) !== f.group) return false;
+        if (f.state && f.state !== '전체') {
+          if (f.state === '오늘') {
+            const completedToday = z.completedAt && ymd(new Date(z.completedAt)) === today;
+            if (z.lastVisit !== today && !completedToday) return false;
+          } else if (f.state === '미완') {
+            if (z.status === '완료') return false;
+          } else if (z.status !== f.state) {
+            return false;
+          }
+        }
+        if (q) {
+          let hay = [z.number, z.name, z.group].join(' ');
+          (z.units || []).forEach(function (u) {
+            hay += ' ' + [u.road, u.num, u.building, u.detail, u.memo].join(' ');
+          });
+          if (hay.toLowerCase().indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+    }
+    function sortZones(zones, sort) {
+      const arr = (zones || []).slice();
+      if (sort === '최근순') {
+        arr.sort(function (a, b) {
+          return str(b.lastVisit).localeCompare(str(a.lastVisit)) || naturalCompare(a.number, b.number);
+        });
+      } else if (sort === '오래된순') {
+        arr.sort(function (a, b) {
+          const av = a.lastVisit || '0000-00-00', bv = b.lastVisit || '0000-00-00';
+          return av.localeCompare(bv) || naturalCompare(a.number, b.number);
+        });
+      } else {
+        arr.sort(function (a, b) { return naturalCompare(a.number, b.number) || naturalCompare(a.name, b.name); });
+      }
+      return arr;
+    }
+    function roundSummary(zones) {
+      let maxR = 1;
+      (zones || []).forEach(function (z) { if ((z.round || 1) > maxR) maxR = z.round || 1; });
+      const out = [];
+      for (let r = 1; r <= maxR; r++) {
+        const total = (zones || []).filter(function (z) { return (z.round || 1) >= r; }).length;
+        const done = (zones || []).filter(function (z) { return (z.completedRound || 0) >= r; }).length;
+        out.push({ round: r, total: total, done: done, pct: total ? Math.round(done * 100 / total) : 0 });
+      }
+      return out;
+    }
+    function computeStats(zones, records, today) {
+      zones = zones || []; records = records || [];
+      today = today || todayStr();
+      const t = parseDateStr(today);
+      const cut6 = ymd(addMonths(t, -6));
+      const cut1y = ymd(addMonths(t, -12));
+      const recDate = function (r) { return r.date || str(r.at).slice(0, 10); };
+      const comps6 = records.filter(function (r) { return r.type === '완료' && !r.undone && recDate(r) >= cut6; });
+      const comps1y = records.filter(function (r) { return r.type === '완료' && !r.undone && recDate(r) >= cut1y; });
+      let totalUnits = 0, banned = 0, memoUnits = 0;
+      zones.forEach(function (z) {
+        const st = zoneStats(z);
+        totalUnits += st.total; banned += st.banned; memoUnits += st.memo;
+      });
+      const absent1y = comps1y.reduce(function (s, r) { return s + (parseInt(r.absent, 10) || 0); }, 0);
+      const totalZones = zones.length;
+      const doneZones = zones.filter(function (z) { return z.status === '완료'; }).length;
+      return {
+        rate6m: totalZones ? Math.round(comps6.length * 100 / totalZones) : 0,
+        comps6: comps6.length, totalZones: totalZones,
+        absentRate: totalUnits ? Math.round(absent1y * 100 / totalUnits) : 0,
+        absent1y: absent1y, totalUnits: totalUnits,
+        doneZones: doneZones, activeZones: totalZones - doneZones,
+        banned: banned, memoUnits: memoUnits
+      };
+    }
+
+    /* ============================================================
+       CSV
+       ============================================================ */
+    function parseCSV(text) {
+      text = str(text);
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      const rows = []; let row = []; let cur = ''; let inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; } else { inQ = false; }
+          } else { cur += c; }
+        } else if (c === '"' && cur === '') {
+          inQ = true;
+        } else if (c === ',') {
+          row.push(cur); cur = '';
+        } else if (c === '\n') {
+          row.push(cur); rows.push(row); row = []; cur = '';
+        } else if (c === '\r') {
+          if (text[i + 1] === '\n') i++;
+          row.push(cur); rows.push(row); row = []; cur = '';
+        } else {
+          cur += c;
+        }
+      }
+      if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+    }
+    function csvCell(v) {
+      v = v == null ? '' : String(v);
+      if (/[",\r\n]/.test(v) || /^\s|\s$/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+      return v;
+    }
+    function parseBool(v) {
+      v = str(v).trim().toLowerCase();
+      return ['y', 'yes', '1', 'true', 'o', '○', '✓', 'v', '금지', '방문금지', '방문 금지'].indexOf(v) >= 0;
+    }
+    const CSV_COLS = ['구역번호', '구역명', '그룹', '도로명', '번지', '건물명', '세부주소', '금지', '메모'];
+    const CSV_ALIASES = {
+      '구역번호': ['번호', '구역 번호', 'zone_no', 'zone', 'no'],
+      '구역명': ['이름', '구역 이름', 'name'],
+      '그룹': ['group'],
+      '도로명': ['도로', 'road'],
+      '번지': ['num', '번호2'],
+      '건물명': ['건물', 'building'],
+      '세부주소': ['호수', '상세주소', 'detail'],
+      '금지': ['방문금지', 'ban'],
+      '메모': ['memo', '비고']
+    };
+    function csvToZones(text) {
+      const rows = parseCSV(text);
+      if (!rows.length) return { ok: false, error: 'CSV 내용이 비어 있어요.' };
+      const header = rows[0].map(function (h) { return String(h).trim(); });
+      const idx = {};
+      CSV_COLS.forEach(function (col) {
+        let i = header.indexOf(col);
+        if (i < 0 && CSV_ALIASES[col]) {
+          for (let k = 0; k < CSV_ALIASES[col].length && i < 0; k++) {
+            const alias = CSV_ALIASES[col][k];
+            i = header.findIndex(function (h) { return h.toLowerCase() === alias.toLowerCase(); });
+          }
+        }
+        idx[col] = i;
+      });
+      if (idx['구역번호'] < 0) return { ok: false, error: '첫 줄에 ‘구역번호’ 컬럼이 필요해요. 샘플 CSV 양식으로 형식을 확인해 주세요.' };
+      if (idx['도로명'] < 0 && idx['건물명'] < 0 && idx['세부주소'] < 0 && idx['메모'] < 0) {
+        return { ok: false, error: '컬럼 이름이 맞지 않아요. 도로명·번지·건물명·세부주소·금지·메모 컬럼을 확인해 주세요.' };
+      }
+      const map = new Map();
+      let rowCount = 0, skipped = 0;
+      for (let r = 1; r < rows.length; r++) {
+        const cols = rows[r];
+        const get = function (name) { const i = idx[name]; return i >= 0 ? String(cols[i] == null ? '' : cols[i]).trim() : ''; };
+        const number = get('구역번호');
+        if (!number) { skipped++; continue; }
+        let z = map.get(number);
+        if (!z) { z = { number: number, name: get('구역명'), group: get('그룹'), units: [] }; map.set(number, z); }
+        else { if (!z.name) z.name = get('구역명'); if (!z.group) z.group = get('그룹'); }
+        const unit = {
+          road: get('도로명'), num: get('번지'), building: get('건물명'), detail: get('세부주소'),
+          banned: parseBool(get('금지')), memo: get('메모')
+        };
+        if (unit.road || unit.num || unit.building || unit.detail || unit.memo || unit.banned) {
+          z.units.push(unit); rowCount++;
+        } else { skipped++; }
+      }
+      const zones = Array.from(map.values());
+      if (!zones.length) return { ok: false, error: '구역번호가 있는 행이 없어요.' };
+      return { ok: true, zones: zones, unitCount: rowCount, skipped: skipped };
+    }
+    function applyCsvImport(parsed, opts) {
+      opts = opts || {};
+      const existing = loadZones();
+      const byNumber = new Map(existing.map(function (z) { return [str(z.number).trim(), z]; }));
+      const result = { created: 0, updated: 0, units: 0 };
+      const now = opts.now || new Date().toISOString();
+      const date = opts.date || todayStr();
+      (parsed.zones || []).forEach(function (pz) {
+        const units = (pz.units || []).map(function (u) {
+          return normalizeUnit({
+            id: uid('u'), road: u.road, num: u.num, building: u.building, detail: u.detail,
+            memo: u.memo, banned: !!u.banned, state: u.banned ? 3 : 0
+          });
+        });
+        const number = str(pz.number).trim();
+        let zone = byNumber.get(number);
+        if (zone) {
+          if (pz.name) zone.name = str(pz.name).trim();
+          if (pz.group) zone.group = str(pz.group).trim();
+          zone.units = units;
+          zone.doneBuildings = {};
+          saveZone(zone);
+          result.updated++;
+        } else {
+          zone = normalizeZone({
+            id: uid('z'), number: number, name: str(pz.name).trim() || ('구역 ' + number), group: str(pz.group).trim(),
+            round: 1, status: '호별', units: units
+          }, null);
+          saveZone(zone);
+          byNumber.set(number, zone);
+          result.created++;
+          addRecord({
+            type: '배정', at: now, date: date, zoneId: zone.id, zoneNumber: zone.number, zoneName: zone.name,
+            round: 1, visitor: '', met: 0, absent: 0, banned: zoneStats(zone).banned, total: units.length,
+            memo: 'CSV 일괄 업로드', undone: false
+          });
+        }
+        result.units += units.length;
+      });
+      return result;
+    }
+    function buildSampleCsv() {
+      return '\uFEFF' + [
+        '구역번호,구역명,그룹,도로명,번지,건물명,세부주소,금지,메모',
+        '샘플 101,예시로 10길,상가,예시로 10길,12,샘플빌라,101호,,',
+        '샘플 101,예시로 10길,상가,예시로 10길,12,샘플빌라,102호,,예시: 저녁 7시 이후가 좋아요',
+        '샘플 101,예시로 10길,상가,예시로 10길,14,예시상가,1층,,',
+        '샘플 101,예시로 10길,상가,예시로 10길,14,예시상가,2층,금지,예시: 방문금지 세대'
+      ].join('\r\n');
+    }
+    function buildAllZonesCsv(zones) {
+      const lines = [CSV_COLS.join(',')];
+      sortZones(zones || loadZones(), '번호순').forEach(function (z) {
+        const us = z.units || [];
+        if (!us.length) {
+          lines.push([z.number, z.name, z.group, '', '', '', '', '', ''].map(csvCell).join(','));
+        }
+        us.forEach(function (u) {
+          lines.push([z.number, z.name, z.group, u.road, u.num, u.building, u.detail, u.banned ? 'Y' : '', u.memo].map(csvCell).join(','));
+        });
+      });
+      return '\uFEFF' + lines.join('\r\n');
+    }
+    function buildRecordsCsv(records) {
+      const head = ['일자', '시각', '구분', '구역번호', '구역명', '회차', '방문자', '만남', '부재', '방문금지', '전체', '메모', '상태'];
+      const lines = [head.join(',')];
+      const list = (records || []).slice().sort(function (a, b) { return recTime(b) - recTime(a); });
+      list.forEach(function (r) {
+        const date = r.date || str(r.at).slice(0, 10);
+        lines.push([
+          date, r.time || '', r.type || '', r.zoneNumber || '', r.zoneName || '',
+          r.round != null ? r.round + '회차' : '', r.visitor || '',
+          r.met != null ? r.met : '', r.absent != null ? r.absent : '', r.banned != null ? r.banned : '', r.total != null ? r.total : '',
+          r.memo || '', r.undone ? '되돌림' : ''
+        ].map(csvCell).join(','));
+      });
+      return '\uFEFF' + lines.join('\r\n');
+    }
+    function recTime(r) {
+      const t = r && r.at ? new Date(r.at).getTime() : NaN;
+      if (!isNaN(t)) return t;
+      const d = r && r.date ? parseDateStr(r.date).getTime() : 0;
+      const tm = r && r.time ? String(r.time).split(':') : null;
+      if (tm) return d + ((parseInt(tm[0], 10) || 0) * 60 + (parseInt(tm[1], 10) || 0)) * 60000;
+      return d;
+    }
+
+    /* ============================================================
+       Sample (virtual, safe) & backup & encryption
+       ============================================================ */
+    function buildSampleZone() {
+      function mk(road, num, building, detail, memo, banned, state, lastVisit) {
+        return {
+          id: uid('u'), road: road, num: num, building: building, detail: detail, memo: memo || '',
+          banned: !!banned, state: banned ? 3 : (state || 0), lastVisit: lastVisit || ''
+        };
+      }
+      return normalizeZone({
+        id: uid('z'), number: '샘플 1', name: '예시로 10길', group: '상가', round: 1, status: '호별', sample: true,
+        lastVisit: '2026-12-01', lastVisitor: '',
+        units: [
+          mk('예시로 10길', '12', '샘플빌라', '101호', '', false, 1, '2026-12-01'),
+          mk('예시로 10길', '12', '샘플빌라', '102호', '예시: 저녁 7시 이후가 좋아요', false, 0, ''),
+          mk('예시로 10길', '12', '샘플빌라', '103호', '', false, 2, '2026-12-01'),
+          mk('예시로 10길', '14', '예시상가', '1층', '', false, 0, ''),
+          mk('예시로 10길', '14', '예시상가', '2층', '예시: 방문금지 세대', true, 3, '')
+        ]
+      }, null);
+    }
+    function seedSample() {
+      const z = buildSampleZone();
+      saveZone(z);
+      addRecord({
+        type: '배정', at: '2026-12-01T09:00:00+09:00', date: '2026-12-01', time: '09:00', zoneId: z.id,
+        zoneNumber: z.number, zoneName: z.name, round: 1, visitor: '예시 전도인', met: 0, absent: 0,
+        banned: 1, total: 5, memo: '가상의 샘플 데이터', undone: false, sample: true
+      });
+      return z;
+    }
+    function hasSample() { return loadZones().some(function (z) { return z.sample; }); }
+    function clearSamples() {
+      let n = 0;
+      loadZones().forEach(function (z) { if (z.sample) { deleteZone(z.id); n++; } });
+      saveRecords(getRecords().filter(function (r) { return !r.sample; }));
+      jset(SEED_KEY, '1');
+      return n;
+    }
+    function ensureSeeded() {
+      const flag = jget(SEED_KEY, null);
+      if (flag === '1' || flag === 1) return false;
+      if (getZoneIds().length === 0) seedSample();
+      jset(SEED_KEY, '1');
+      return true;
+    }
+    function buildBackup() {
+      return {
+        app: 'JW Territory',
+        backupVersion: 1,
+        exportedAt: new Date().toISOString(),
+        congregation: getSettings().congregation,
+        settings: getSettings(),
+        groups: getGroups(),
+        publishers: getPublishers(),
+        records: getRecords(),
+        zones: loadZones()
+      };
+    }
+    function validateBackup(payload) {
+      if (!payload || typeof payload !== 'object') return { ok: false, error: '백업 파일 형식이 아니에요.' };
+      if (payload.app && payload.app !== 'JW Territory') return { ok: false, error: 'JW Territory 백업 파일이 아니에요.' };
+      if (!Array.isArray(payload.zones)) return { ok: false, error: '백업 파일에 구역 목록이 없어요.' };
+      return { ok: true };
+    }
+    function restoreBackup(payload) {
+      listKeys('jwt_').forEach(function (k) { jdel(k); });
+      const settings = Object.assign({ congregation: '우리 회중' },
+        (payload.settings && typeof payload.settings === 'object') ? payload.settings :
+          (payload.congregation ? { congregation: payload.congregation } : {}));
+      if (!settings.congregation) settings.congregation = '우리 회중';
+      saveSettings(settings);
+      saveGroups(Array.isArray(payload.groups) ? payload.groups.filter(function (x) { return typeof x === 'string'; }) : DEFAULT_GROUPS.slice());
+      savePublishers(Array.isArray(payload.publishers) ? payload.publishers.filter(function (x) { return typeof x === 'string'; }) : []);
+      saveRecords(Array.isArray(payload.records) ? payload.records.filter(function (x) { return x && typeof x === 'object'; }) : []);
+      let count = 0;
+      (payload.zones || []).forEach(function (z) {
+        if (!z || typeof z !== 'object') return;
+        const nz = normalizeZone(z, z.id ? String(z.id) : uid('z'));
+        saveZone(nz); count++;
+      });
+      jset(SEED_KEY, '1');
+      return { zones: count, records: getRecords().length };
+    }
+
+    function cryptoAvailable() {
+      return typeof crypto !== 'undefined' && !!crypto && !!crypto.subtle && typeof TextEncoder !== 'undefined';
+    }
+    function bytesToB64(u8) {
+      let s = ''; const CH = 0x8000;
+      for (let i = 0; i < u8.length; i += CH) {
+        s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+      }
+      return btoa(s);
+    }
+    function b64ToBytes(b64) {
+      const bin = atob(str(b64).replace(/\s+/g, ''));
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    }
+    async function deriveAesKey(password, salt, iterations) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+      );
+    }
+    async function encryptBackup(payload, password) {
+      if (!cryptoAvailable()) { const e = new Error('CRYPTO_UNSUPPORTED'); e.code = 'CRYPTO_UNSUPPORTED'; throw e; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(password, salt, PBKDF2_ITERATIONS);
+      const enc = new TextEncoder();
+      const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(payload)));
+      return {
+        format: ENC_FORMAT,
+        kdf: 'PBKDF2-SHA256',
+        iterations: PBKDF2_ITERATIONS,
+        cipher: 'AES-256-GCM',
+        salt: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        ct: bytesToB64(new Uint8Array(ctBuf)),
+        createdAt: new Date().toISOString(),
+        app: 'JW Territory'
+      };
+    }
+    async function decryptBackup(envelope, password) {
+      if (!cryptoAvailable()) { const e = new Error('CRYPTO_UNSUPPORTED'); e.code = 'CRYPTO_UNSUPPORTED'; throw e; }
+      if (!envelope || envelope.format !== ENC_FORMAT) { const e = new Error('BAD_FORMAT'); e.code = 'BAD_FORMAT'; throw e; }
+      if (!envelope.salt || !envelope.iv || !envelope.ct) { const e = new Error('BAD_FORMAT'); e.code = 'BAD_FORMAT'; throw e; }
+      if (envelope.kdf && envelope.kdf !== 'PBKDF2-SHA256') { const e = new Error('BAD_FORMAT'); e.code = 'BAD_FORMAT'; throw e; }
+      if (envelope.cipher && envelope.cipher !== 'AES-256-GCM') { const e = new Error('BAD_FORMAT'); e.code = 'BAD_FORMAT'; throw e; }
+      const iterations = parseInt(envelope.iterations, 10) || PBKDF2_ITERATIONS;
+      const salt = b64ToBytes(envelope.salt);
+      const iv = b64ToBytes(envelope.iv);
+      const ct = b64ToBytes(envelope.ct);
+      const key = await deriveAesKey(password, salt, iterations);
+      let plainBuf;
+      try {
+        plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct);
+      } catch (err) {
+        const e = new Error('BAD_PASSWORD'); e.code = 'BAD_PASSWORD'; throw e;
+      }
+      const json = new TextDecoder().decode(plainBuf);
+      let payload;
+      try { payload = JSON.parse(json); } catch (err) { const e = new Error('BAD_FORMAT'); e.code = 'BAD_FORMAT'; throw e; }
+      return payload;
+    }
+
+    /* ============================================================
+       UI state
+       ============================================================ */
+    const state = {
+      tab: 'zones',
+      selectedZoneId: null,
+      group: '전체',
+      stateFilter: '전체',
+      sort: '번호순',
+      search: '',
+      memoFilter: '전체',
+      editorZoneId: null,
+      editorDraft: null,
+      editorDirty: false,
+      expandedUnits: new Set(),
+      csvPreview: null,
+      encEnvelope: null,
+      encFileName: ''
+    };
+    function sget(k, fb) { try { const v = sessionStorage.getItem(k); return v == null ? fb : v; } catch (e) { return fb; } }
+    function sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $('toast'); if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+    }
+
+    /* ---------- sheet ---------- */
+    function openSheet(html, opts) {
+      const ov = $('overlay'); const sh = $('sheet');
+      sh.innerHTML = '<div class="sheet-handle"></div>' + html;
+      ov.hidden = false;
+      document.body.classList.add('sheet-open');
+      if (opts && opts.onOpen) opts.onOpen(sh);
+    }
+    function closeSheet() {
+      const ov = $('overlay');
+      ov.hidden = true;
+      $('sheet').innerHTML = '';
+      document.body.classList.remove('sheet-open');
+    }
+    function openConfirm(opts) {
+      openSheet(
+        '<h2 class="sheet-title">' + esc(opts.title) + '</h2>' +
+        '<div class="sheet-body"><p class="confirm-msg">' + (opts.message || '') + '</p></div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="cancel">' + esc(opts.cancelLabel || '취소') + '</button>' +
+          '<button type="button" class="' + (opts.danger ? 'btn-danger-solid' : 'btn-key') + ' grow" data-sheet="confirm">' + esc(opts.confirmLabel || '확인') + '</button>' +
+        '</div>'
+      );
+      $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
+      $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
+        closeSheet();
+        if (opts.onConfirm) opts.onConfirm();
+      });
+    }
+
+    /* ---------- download / read ---------- */
+    function downloadBlob(name, text, mime) {
+      try {
+        const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      } catch (e) { toast('파일을 만들지 못했어요'); }
+    }
+    function readFileText(file, cb, errcb) {
+      const reader = new FileReader();
+      reader.onload = function () { cb(String(reader.result || '')); };
+      reader.onerror = function () { if (errcb) errcb(); };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    /* ============================================================
+       Render helpers
+       ============================================================ */
+    function statusBadge(s) {
+      if (s === '완료') return '<span class="badge done">완료</span>';
+      if (s === '부재1') return '<span class="badge abs1">부재1</span>';
+      if (s === '부재2') return '<span class="badge abs2">부재2</span>';
+      return '<span class="badge hobyul">호별</span>';
+    }
+    function typeBadge(t) {
+      if (t === '완료') return '<span class="badge done">완료</span>';
+      if (t === '되돌림') return '<span class="badge ban">되돌림</span>';
+      return '<span class="badge neutral">' + esc(t || '-') + '</span>';
+    }
+    function renderTopSub() {
+      $('brandSub').textContent = getSettings().congregation + ' · 전자구역카드';
+    }
+    function renderSampleBanner() {
+      $('sampleBanner').hidden = !hasSample();
+    }
+
+    /* ---------- zones view ---------- */
+    function renderGroupChips() {
+      let groups = getGroups();
+      if (state.group !== '전체' && groups.indexOf(state.group) < 0) groups = groups.concat([state.group]);
+      const list = ['전체'].concat(groups);
+      $('groupChips').innerHTML = list.map(function (g) {
+        return '<button type="button" class="chip' + (state.group === g ? ' active' : '') + '" data-groupf="' + esc(g) + '">' + esc(g) + '</button>';
+      }).join('');
+    }
+    function renderStateChips() {
+      const list = ['전체', '호별', '부재1', '부재2', '완료', '오늘', '미완'];
+      $('stateChips').innerHTML = list.map(function (s) {
+        return '<button type="button" class="chip' + (state.stateFilter === s ? ' active' : '') + '" data-statef="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('');
+    }
+    function zoneCardHtml(z) {
+      const st = zoneStats(z);
+      const last = z.lastVisit
+        ? fmtDateShort(z.lastVisit) + (z.lastVisitor ? ' · ' + esc(z.lastVisitor) : '')
+        : '방문 기록 없음';
+      return '<button type="button" class="zcard" data-zone="' + esc(z.id) + '">' +
+        '<div class="zrow1">' +
+          '<span class="znum">' + esc(z.number || '–') + '</span>' +
+          '<span class="zname">' + esc(z.name || '이름 없음') + '</span>' +
+          statusBadge(z.status) +
+        '</div>' +
+        '<div class="zmeta">' +
+          (z.group ? esc(z.group) + ' · ' : '') + z.round + '회차' +
+          (z.sample ? ' · <span class="badge sample">샘플</span>' : '') +
+          ' · 최근 ' + last +
+        '</div>' +
+        '<div class="zprog">' +
+          '<div class="bar"><i style="width:' + st.pct + '%"></i></div>' +
+          '<span class="zprog-label">만난 집 ' + st.met + ' / ' + st.total + (st.total ? ' · ' + st.pct + '%' : '') + '</span>' +
+        '</div>' +
+      '</button>';
+    }
+    function renderZoneList() {
+      const all = loadZones();
+      const filtered = sortZones(filterZones(all, { group: state.group, state: state.stateFilter, search: state.search }), state.sort);
+      const el = $('zoneList');
+      if (!filtered.length) {
+        if (!all.length) {
+          el.innerHTML = '<div class="card empty">아직 구역이 없어요.<br><b>새 구역 추가</b>로 직접 만들거나,<br>관리 탭에서 CSV로 한 번에 올려 보세요.</div>';
+        } else {
+          el.innerHTML = '<div class="card empty">조건에 맞는 구역이 없어요.<br>필터나 검색어를 바꿔 보세요.</div>';
+        }
+        return;
+      }
+      el.innerHTML = filtered.map(zoneCardHtml).join('');
+    }
+    function renderZones() {
+      renderGroupChips();
+      renderStateChips();
+      $('sortSel').value = state.sort;
+      if ($('searchInput').value !== state.search) $('searchInput').value = state.search;
+      renderZoneList();
+    }
+
+    /* ---------- card view ---------- */
+    function mapUrl(zone) {
+      const b = groupBuildings(zone)[0];
+      let q = '';
+      if (b) q = [b.road, b.num, b.building].filter(Boolean).join(' ');
+      if (!q) q = [zone.name, zone.number].filter(Boolean).join(' ');
+      return 'https://map.naver.com/p/search/' + encodeURIComponent(q || '지도');
+    }
+    function unitRowHtml(zone, u) {
+      const s = effState(u, zone);
+      const open = state.expandedUnits.has(u.id);
+      const memo = str(u.memo).trim();
+      const seg = STATE_LABEL.map(function (lab, i) {
+        return '<button type="button" class="segbtn' + (s === i ? ' active' : '') + '" data-act="set-state" data-uid="' + esc(u.id) + '" data-state="' + i + '">' + lab + '</button>';
+      }).join('');
+      return '<div class="unit' + (s === 3 ? ' banned' : '') + '" data-uid="' + esc(u.id) + '">' +
+        '<div class="unit-row">' +
+          '<button type="button" class="unit-main" data-act="cycle-unit" data-uid="' + esc(u.id) + '" aria-label="' + esc((u.detail || '세대') + ' 상태 바꾸기') + '">' +
+            '<span class="sdot s' + s + '"></span>' +
+            '<span class="uaddr">' + esc(u.detail || '세부주소 없음') + '</span>' +
+            (memo ? '<span class="umemo">' + esc(memo) + '</span>' : '') +
+            '<span class="ustate s' + s + '">' + STATE_LABEL[s] + '</span>' +
+          '</button>' +
+          '<button type="button" class="unit-more" data-act="toggle-detail" data-uid="' + esc(u.id) + '" aria-label="메모와 상태 선택" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+            '<svg class="glyph' + (open ? ' rot' : '') + '" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>' +
+          '</button>' +
+        '</div>' +
+        (open
+          ? '<div class="unit-detail">' +
+              '<div class="seg">' + seg + '</div>' +
+              '<input class="input memo-input" type="text" data-uf="memo" data-uid="' + esc(u.id) + '" value="' + esc(u.memo || '') + '" placeholder="메모 (예: 저녁 7시 이후가 좋아요)" maxlength="200" autocomplete="off">' +
+            '</div>'
+          : '') +
+      '</div>';
+    }
+    function buildingHtml(zone, b) {
+      const flags = zone.doneBuildings || {};
+      const effs = b.units.map(function (u) { return effState(u, zone); });
+      const allDone = b.units.length > 0 && effs.every(function (s) { return s !== 0; });
+      const bDone = !!flags[b.key] || allDone;
+      const met = effs.filter(function (s) { return s === 1; }).length;
+      const addr = [b.road, b.num].filter(Boolean).join(' ') || b.building || '주소 없음';
+      const sub = [b.building, b.units.length + '세대', '만남 ' + met].filter(Boolean).join(' · ');
+      return '<div class="card bld' + (bDone ? ' bld-done' : '') + '">' +
+        '<div class="bld-head">' +
+          '<div class="bld-title">' +
+            '<div class="bld-addr">' + esc(addr) + '</div>' +
+            '<div class="bld-sub">' + esc(sub) + '</div>' +
+          '</div>' +
+          '<button type="button" class="chip bld-toggle' + (bDone ? ' active' : '') + '" data-act="toggle-bld" data-key="' + esc(b.key) + '" aria-pressed="' + (bDone ? 'true' : 'false') + '">' +
+            (bDone ? '<svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg>완료' : '건물 완료') +
+          '</button>' +
+        '</div>' +
+        '<div class="units">' + b.units.map(function (u) { return unitRowHtml(zone, u); }).join('') + '</div>' +
+      '</div>';
+    }
+    function renderCard() {
+      const zones = sortZones(loadZones(), '번호순');
+      if (!zones.length) {
+        $('cardTop').innerHTML = '<div class="card empty">아직 구역이 없어요.<br>구역 탭에서 <b>새 구역 추가</b>를 눌러 주세요.</div>';
+        $('cardBuildings').innerHTML = '';
+        $('cardActions').innerHTML = '';
+        return;
+      }
+      if (!state.selectedZoneId || !zones.some(function (z) { return z.id === state.selectedZoneId; })) {
+        state.selectedZoneId = zones[0].id;
+        sset('jwt_zone', state.selectedZoneId);
+      }
+      const zone = zones.find(function (z) { return z.id === state.selectedZoneId; });
+      const st = zoneStats(zone);
+      const sel = zones.map(function (z) {
+        return '<option value="' + esc(z.id) + '"' + (z.id === zone.id ? ' selected' : '') + '>' +
+          esc(z.number) + ' · ' + esc(z.name || '이름 없음') + (z.status === '완료' ? ' (완료)' : '') + '</option>';
+      }).join('');
+      const doneBox = zone.status === '완료'
+        ? '<div class="donebox">' +
+            '<svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>' +
+            '<div class="donebox-text"><b>' + (zone.completedRound || zone.round) + '회차 완료</b>' +
+              '<span>' + esc(zone.completedAt ? fmtDateTime(zone.completedAt) : fmtDateFull(zone.lastVisit)) + (zone.lastVisitor ? ' · ' + esc(zone.lastVisitor) : '') + '</span></div>' +
+            '<button type="button" class="btn-soft sm" data-act="new-round">' + (zone.round + 1) + '회차 시작</button>' +
+          '</div>'
+        : '';
+      $('cardTop').innerHTML =
+        '<div class="card">' +
+          '<div class="selwrap">' +
+            '<select id="cardZoneSel" class="select" aria-label="구역 선택">' + sel + '</select>' +
+            '<svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>' +
+          '</div>' +
+          '<div class="chead">' +
+            '<div class="zrow1">' +
+              '<span class="znum">' + esc(zone.number) + '</span>' +
+              '<span class="zname">' + esc(zone.name || '이름 없음') + '</span>' +
+              statusBadge(zone.status) +
+              (zone.sample ? '<span class="badge sample">샘플</span>' : '') +
+            '</div>' +
+            '<div class="zmeta">' + (zone.group ? esc(zone.group) + ' · ' : '') + zone.round + '회차 · 세대 ' + st.total + '개</div>' +
+            '<div class="chead-last">최근 방문 ' + (zone.lastVisit ? fmtDateFull(zone.lastVisit) : '기록 없음') + (zone.lastVisitor ? ' · ' + esc(zone.lastVisitor) : '') + '</div>' +
+            '<div class="chead-stats">' +
+              '<span><b>' + st.met + '</b> 만남</span>' +
+              '<span><b>' + st.absent + '</b> 부재</span>' +
+              '<span><b>' + st.banned + '</b> 방문금지</span>' +
+              '<span><b>' + st.unvisited + '</b> 미방문</span>' +
+            '</div>' +
+            '<div class="chead-links">' +
+              '<a class="maplink" href="' + esc(mapUrl(zone)) + '" target="_blank" rel="noopener"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>지도에서 보기</a>' +
+              '<button type="button" class="linkbtn" data-act="open-editor">구역 편집</button>' +
+            '</div>' +
+          '</div>' +
+          doneBox +
+        '</div>';
+
+      const bs = groupBuildings(zone);
+      if (!bs.length) {
+        $('cardBuildings').innerHTML = '<div class="card empty">세대가 아직 없어요.<br>관리 탭의 구역 편집기에서 세대를 추가하거나<br>CSV로 올려 주세요.' +
+          '<div style="margin-top:12px"><button type="button" class="btn-key" data-act="open-editor">구역 편집 열기</button></div></div>';
+      } else {
+        $('cardBuildings').innerHTML = bs.map(function (b) { return buildingHtml(zone, b); }).join('');
+      }
+      $('cardActions').innerHTML =
+        '<div class="card-actions">' +
+          '<button type="button" class="btn-key grow" data-act="done-zone"' + (zone.status === '완료' ? ' disabled' : '') + '>구역완료</button>' +
+          '<button type="button" class="btn-soft grow" data-act="undo-zone"' + (zone.status !== '완료' ? ' disabled' : '') + '>미완료</button>' +
+        '</div>';
+    }
+
+    /* ---------- status view ---------- */
+    function renderMemoChips() {
+      const list = ['전체', '방문금지', '메모'];
+      $('memoChips').innerHTML = list.map(function (m) {
+        return '<button type="button" class="chip' + (state.memoFilter === m ? ' active' : '') + '" data-memof="' + esc(m) + '">' + esc(m) + '</button>';
+      }).join('');
+    }
+    function renderMemoList() {
+      const zones = sortZones(loadZones(), '번호순');
+      const items = [];
+      zones.forEach(function (z) {
+        (z.units || []).forEach(function (u) {
+          const hasMemo = !!(u.memo && String(u.memo).trim());
+          if (!u.banned && !hasMemo) return;
+          if (state.memoFilter === '방문금지' && !u.banned) return;
+          if (state.memoFilter === '메모' && !hasMemo) return;
+          items.push({ zone: z, unit: u });
+        });
+      });
+      const el = $('memoList');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty">' + (zones.length ? '메모나 방문금지 표시가 있는 세대가 없어요.' : '아직 구역이 없어요.') + '</div>';
+        return;
+      }
+      el.innerHTML = items.map(function (it) {
+        const z = it.zone, u = it.unit;
+        const addr = [u.road, u.num, u.building, u.detail].filter(Boolean).join(' ');
+        return '<button type="button" class="memo-item" data-open-zone="' + esc(z.id) + '" data-open-unit="' + esc(u.id) + '">' +
+          '<div class="memo-top"><span class="memo-zone">' + esc(z.number) + ' · ' + esc(z.name || '이름 없음') + '</span>' +
+          (u.banned ? '<span class="badge ban">방문금지</span>' : '') + '</div>' +
+          '<div class="memo-addr">' + esc(addr || '주소 없음') + '</div>' +
+          (u.memo && String(u.memo).trim() ? '<div class="memo-text">' + esc(u.memo) + '</div>' : '') +
+        '</button>';
+      }).join('');
+    }
+    function renderStatus() {
+      const zones = loadZones();
+      const records = getRecords();
+      const S = computeStats(zones, records);
+      $('statTiles').innerHTML =
+        '<div class="tile"><div class="tile-label">최근 6개월 방문율</div><div class="tile-val">' + S.rate6m + '<small>%</small></div>' +
+          '<div class="tile-sub">완료 ' + S.comps6 + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 완료하면 100%를 넘을 수 있어요</div></div>' +
+        '<div class="tile"><div class="tile-label">1년간 부재율</div><div class="tile-val">' + S.absentRate + '<small>%</small></div>' +
+          '<div class="tile-sub">미방문·부재 ' + S.absent1y + ' / 전체 세대 ' + S.totalUnits + '</div></div>' +
+        '<div class="tile"><div class="tile-label">전체 구역</div><div class="tile-val">' + S.totalZones + '<small>개</small></div>' +
+          '<div class="tile-sub">완료 ' + S.doneZones + ' · 진행 중 ' + S.activeZones + '</div></div>' +
+        '<div class="tile"><div class="tile-label">방문금지 세대</div><div class="tile-val">' + S.banned + '<small>세대</small></div>' +
+          '<div class="tile-sub">메모가 있는 세대 ' + S.memoUnits + '세대</div></div>';
+
+      const rs = roundSummary(zones).reverse();
+      $('roundSummary').innerHTML = '<h2 class="sec-title mb8">회차별 구역 현황</h2>' + (rs.length && zones.length
+        ? rs.map(function (r) {
+            return '<div class="round-row">' +
+              '<span class="round-name">' + r.round + '회차</span>' +
+              '<div class="round-mid"><div class="bar"><i style="width:' + r.pct + '%"></i></div></div>' +
+              '<span class="round-count">' + r.done + ' / ' + r.total + ' 완료</span>' +
+            '</div>';
+          }).join('')
+        : '<div class="empty">구역이 없어요.</div>');
+
+      const sortedRecs = records.slice().sort(function (a, b) { return recTime(b) - recTime(a); });
+      if (!sortedRecs.length) {
+        $('recordsTable').innerHTML = '<div class="empty">아직 기록이 없어요.<br>구역을 완료하면 S-13 방문내역이 남아요.</div>';
+      } else {
+        const rows = sortedRecs.map(function (r) {
+          const when = (r.date ? fmtDateShort(r.date) : '') + (r.time ? ' ' + esc(r.time) : '');
+          const isC = r.type === '완료';
+          const val = function (x) { return isC && x != null ? esc(x) : '–'; };
+          return '<tr class="' + (r.undone ? 'undone' : '') + '">' +
+            '<td>' + esc(when) + '</td>' +
+            '<td>' + typeBadge(r.type) + '</td>' +
+            '<td>' + (r.zoneNumber ? esc(r.zoneNumber) + ' · ' : '') + esc(r.zoneName || '') + '</td>' +
+            '<td>' + (r.round != null ? r.round + '회차' : '') + '</td>' +
+            '<td>' + esc(r.visitor || '') + '</td>' +
+            '<td>' + val(r.met) + '</td><td>' + val(r.absent) + '</td><td>' + val(r.banned) + '</td><td>' + val(r.total) + '</td>' +
+            '<td class="memo-cell">' + esc(r.memo || '') + '</td>' +
+          '</tr>';
+        }).join('');
+        $('recordsTable').innerHTML = '<table class="rtable"><thead><tr>' +
+          '<th>일시</th><th>구분</th><th>구역</th><th>회차</th><th>방문자</th><th>만남</th><th>부재</th><th>금지</th><th>전체</th><th>메모</th>' +
+          '</tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+      renderMemoChips();
+      renderMemoList();
+    }
+
+    /* ---------- manage view ---------- */
+    function renderPublisherList() {
+      const pubs = getPublishers();
+      $('pubList').innerHTML = pubs.length
+        ? pubs.map(function (p) {
+            return '<span class="chip manage"><span>' + esc(p) + '</span>' +
+              '<button type="button" class="chipx" data-pub="' + esc(p) + '" aria-label="' + esc(p) + ' 삭제"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></span>';
+          }).join('')
+        : '<span class="hint">아직 등록된 전도인이 없어요.</span>';
+    }
+    function renderGroupList() {
+      const gs = getGroups();
+      $('grpList').innerHTML = gs.length
+        ? gs.map(function (g) {
+            return '<span class="chip manage"><span>' + esc(g) + '</span>' +
+              '<button type="button" class="chipx" data-grp="' + esc(g) + '" aria-label="' + esc(g) + ' 삭제"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></span>';
+          }).join('')
+        : '<span class="hint">그룹이 없어요.</span>';
+    }
+    function cloneZone(z) { return z ? JSON.parse(JSON.stringify(z)) : null; }
+    function resetEditorState() {
+      state.editorZoneId = null; state.editorDraft = null; state.editorDirty = false;
+    }
+    function loadEditor(id) {
+      state.editorZoneId = id;
+      state.editorDraft = cloneZone(loadZone(id));
+      state.editorDirty = false;
+      renderEditor();
+    }
+    function ensureEditorLoaded() {
+      const zones = sortZones(loadZones(), '번호순');
+      if (!zones.length) { microResetEditor(); return; }
+      if (!state.editorZoneId || !zones.some(function (z) { return z.id === state.editorZoneId; })) {
+        state.editorZoneId = zones[0].id;
+        state.editorDraft = cloneZone(loadZone(state.editorZoneId));
+        state.editorDirty = false;
+      } else if (!state.editorDraft || state.editorDraft.id !== state.editorZoneId) {
+        state.editorDraft = cloneZone(loadZone(state.editorZoneId));
+        state.editorDirty = false;
+      }
+      renderEditor();
+    }
+    function microResetEditor() { state.editorZoneId = null; state.editorDraft = null; state.editorDirty = false; renderEditor(); }
+
+    function unitEditorHtml(u, i) {
+      return '<div class="edunit" data-uid="' + esc(u.id) + '">' +
+        '<div class="edunit-head">' +
+          '<span class="edunit-no">' + (i + 1) + '</span>' +
+          '<span class="hint">' + esc([u.road, u.num, u.building, u.detail].filter(Boolean).join(' ') || '주소 없음') + '</span>' +
+          '<button type="button" class="iconbtn" data-act="ed-del-unit" data-uid="' + esc(u.id) + '" aria-label="이 세대 삭제"><svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg></button>' +
+        '</div>' +
+        '<div class="edgrid">' +
+          '<label class="field span2"><span>도로명</span><input class="input" type="text" data-uid="' + esc(u.id) + '" data-uf="road" value="' + esc(u.road || '') + '" placeholder="예: 예시로 10길" autocomplete="off"></label>' +
+          '<label class="field"><span>번지</span><input class="input" type="text" data-uid="' + esc(u.id) + '" data-uf="num" value="' + esc(u.num || '') + '" placeholder="12" autocomplete="off"></label>' +
+          '<label class="field"><span>건물명</span><input class="input" type="text" data-uid="' + esc(u.id) + '" data-uf="building" value="' + esc(u.building || '') + '" placeholder="예: 샘플빌라" autocomplete="off"></label>' +
+          '<label class="field"><span>세부주소</span><input class="input" type="text" data-uid="' + esc(u.id) + '" data-uf="detail" value="' + esc(u.detail || '') + '" placeholder="101호 / 1층" autocomplete="off"></label>' +
+          '<label class="field span2"><span>메모</span><input class="input" type="text" data-uid="' + esc(u.id) + '" data-uf="memo" value="' + esc(u.memo || '') + '" placeholder="특이사항" autocomplete="off"></label>' +
+        '</div>' +
+        '<div class="edunit-foot">' +
+          '<button type="button" class="sw-wrap" data-act="ed-toggle-ban" data-uid="' + esc(u.id) + '" role="switch" aria-checked="' + (u.banned ? 'true' : 'false') + '">' +
+            '<span class="sw' + (u.banned ? ' on' : '') + '"><i></i></span><span>방문금지</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    }
+    function renderEditor() {
+      const zones = sortZones(loadZones(), '번호순');
+      const d = state.editorDraft;
+      const el = $('editorBody');
+      if (!el) return;
+      if (!zones.length) {
+        el.innerHTML = '<p class="empty">아직 구역이 없어요.<br><b>새 구역</b> 버튼으로 만들어 보세요.</p>';
+        return;
+      }
+      const opts = zones.map(function (z) {
+        return '<option value="' + esc(z.id) + '"' + (d && z.id === d.id ? ' selected' : '') + '>' +
+          esc(z.number) + ' · ' + esc(z.name || '이름 없음') + (z.sample ? ' (샘플)' : '') + '</option>';
+      }).join('');
+      if (!d) {
+        el.innerHTML = '<div class="selwrap"><select id="edZoneSel" class="select" aria-label="편집할 구역">' + opts + '</select>' +
+          '<svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></div>';
+        return;
+      }
+      const groups = getGroups();
+      if (d.group && groups.indexOf(d.group) < 0) groups = groups.concat([d.group]);
+      const groupOpts = '<option value="">그룹 없음</option>' + groups.map(function (g) {
+        return '<option value="' + esc(g) + '"' + (d.group === g ? ' selected' : '') + '>' + esc(g) + '</option>';
+      }).join('');
+      const statusOpts = STATUSES.map(function (s) {
+        return '<option value="' + s + '"' + (d.status === s ? ' selected' : '') + '>' + s + '</option>';
+      }).join('');
+      el.innerHTML =
+        '<div class="selwrap"><select id="edZoneSel" class="select" aria-label="편집할 구역">' + opts + '</select>' +
+          '<svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></div>' +
+        '<div class="row wrap" style="margin-top:10px">' +
+          '<button type="button" class="btn-soft sm" data-act="ed-opencard">카드로 보기</button>' +
+          '<button type="button" class="btn-soft sm" data-act="ed-delete">이 구역 삭제</button>' +
+          '<span class="hint" id="edDirty">' + (state.editorDirty ? '저장하지 않은 변경사항이 있어요' : '') + '</span>' +
+        '</div>' +
+        '<div class="formgrid">' +
+          '<label class="field"><span>번호</span><input class="input" type="text" data-f="number" value="' + esc(d.number || '') + '" autocomplete="off"></label>' +
+          '<label class="field"><span>이름</span><input class="input" type="text" data-f="name" value="' + esc(d.name || '') + '" autocomplete="off"></label>' +
+          '<label class="field"><span>그룹</span><div class="selwrap"><select class="select" data-f="group">' + groupOpts + '</select><svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></div></label>' +
+          '<label class="field"><span>회차</span><input class="input" type="number" inputmode="numeric" min="1" data-f="round" value="' + esc(d.round) + '"></label>' +
+          '<label class="field"><span>상태</span><div class="selwrap"><select class="select" data-f="status">' + statusOpts + '</select><svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></div></label>' +
+        '</div>' +
+        '<h3 class="sub-title">세대 ' + (d.units || []).length + '개</h3>' +
+        '<div class="edunits">' + (d.units || []).map(unitEditorHtml).join('') + '</div>' +
+        '<div class="row wrap" style="margin-top:12px">' +
+          '<button type="button" class="btn-soft" data-act="ed-add-unit"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>세대 추가</button>' +
+          '<button type="button" class="btn-key" data-act="ed-save">저장</button>' +
+          '<button type="button" class="btn-soft" data-act="ed-cancel">되돌리기</button>' +
+        '</div>';
+    }
+    function markEditorDirty() {
+      state.editorDirty = true;
+      const el = $('edDirty'); if (el) el.textContent = '저장하지 않은 변경사항이 있어요';
+    }
+    function onEditorInput(e) {
+      const t = e.target;
+      const d = state.editorDraft;
+      if (t && t.id === 'edZoneSel') {
+        if (e.type !== 'change') return;
+        if (state.editorDirty) {
+          t.value = state.editorZoneId;
+          toast('먼저 저장하거나 되돌리기를 눌러 주세요');
+          return;
+        }
+        loadEditor(t.value);
+        return;
+      }
+      if (!d || !t || !t.dataset) return;
+      if (t.dataset.f) {
+        d[t.dataset.f] = t.value;
+        markEditorDirty();
+      } else if (t.dataset.uid && t.dataset.uf) {
+        const u = (d.units || []).find(function (x) { return x.id === t.dataset.uid; });
+        if (u) { u[t.dataset.uf] = t.value; markEditorDirty(); }
+      }
+    }
+    function onEditorClick(e) {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const act = el.dataset.act;
+      const d = state.editorDraft;
+      if (act === 'ed-add-unit') {
+        if (!d) return;
+        d.units = d.units || [];
+        d.units.push(normalizeUnit({ id: uid('u') }));
+        markEditorDirty();
+        renderEditor();
+        setTimeout(function () {
+          const list = $('editorBody').querySelectorAll('.edunit');
+          const last = list[list.length - 1];
+          if (last) {
+            if (last.scrollIntoView) last.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            const inp = last.querySelector('input');
+            if (inp) inp.focus();
+          }
+        }, 40);
+        return;
+      }
+      if (!d) return;
+      if (act === 'ed-del-unit') {
+        d.units = (d.units || []).filter(function (u) { return u.id !== el.dataset.uid; });
+        markEditorDirty();
+        renderEditor();
+        return;
+      }
+      if (act === 'ed-toggle-ban') {
+        const u = (d.units || []).find(function (x) { return x.id === el.dataset.uid; });
+        if (!u) return;
+        u.banned = !u.banned;
+        u.state = u.banned ? 3 : 0;
+        markEditorDirty();
+        renderEditor();
+        return;
+      }
+      if (act === 'ed-save') { saveEditor(); return; }
+      if (act === 'ed-cancel') {
+        if (state.editorZoneId) state.editorDraft = cloneZone(loadZone(state.editorZoneId));
+        state.editorDirty = false;
+        renderEditor();
+        toast('편집 내용을 되돌렸어요');
+        return;
+      }
+      if (act === 'ed-delete') { confirmDeleteZone(d); return; }
+      if (act === 'ed-opencard') {
+        if (state.editorDirty) { if (!saveEditor()) return; }
+        state.selectedZoneId = d.id;
+        sset('jwt_zone', d.id);
+        state.expandedUnits.clear();
+        switchTab('card');
+        return;
+      }
+    }
+    function saveEditor() {
+      const d = state.editorDraft;
+      if (!d) return false;
+      const number = str(d.number).trim();
+      if (!number) { toast('구역 번호를 입력해 주세요'); return false; }
+      const dup = loadZones().some(function (z) { return z.id !== d.id && str(z.number).trim() === number; });
+      if (dup) { toast('같은 번호의 구역이 이미 있어요'); return false; }
+      const orig = loadZone(d.id);
+      if (!orig) { toast('구역을 찾을 수 없어요'); return false; }
+      d.number = number;
+      d.name = str(d.name).trim();
+      d.group = str(d.group).trim();
+      d.round = Math.max(1, parseInt(d.round, 10) || 1);
+      d.units = (d.units || []).map(function (u) {
+        return normalizeUnit({
+          id: u.id || uid('u'), road: str(u.road).trim(), num: str(u.num).trim(), building: str(u.building).trim(),
+          detail: str(u.detail).trim(), memo: str(u.memo).trim(), banned: !!u.banned, state: u.state, lastVisit: u.lastVisit || ''
+        });
+      });
+      const wantStatus = STATUSES.indexOf(d.status) >= 0 ? d.status : '호별';
+      if (wantStatus === '완료' && orig.status !== '완료') {
+        d.status = orig.status;
+        d.completedRound = orig.completedRound;
+        saveZone(normalizeZone(d, d.id));
+        const res = completeZone(d.id, { visitor: d.lastVisitor || '' });
+        if (!res || !res.ok) { toast('상태를 바꾸지 못했어요'); return false; }
+      } else if (wantStatus !== '완료' && orig.status === '완료') {
+        d.status = '완료';
+        saveZone(normalizeZone(d, d.id));
+        reopenZone(d.id);
+        const z = loadZone(d.id);
+        z.status = wantStatus;
+        z.completedRound = null;
+        z.completedAt = '';
+        saveZone(z);
+      } else {
+        d.status = wantStatus;
+        if (wantStatus === '완료') {
+          d.completedRound = d.round;
+          if (!d.completedAt) d.completedAt = new Date().toISOString();
+        } else {
+          let cr = orig.completedRound != null ? orig.completedRound : null;
+          if (cr != null && cr >= d.round) cr = d.round - 1 >= 1 ? d.round - 1 : null;
+          d.completedRound = cr;
+        }
+        saveZone(normalizeZone(d, d.id));
+      }
+      state.editorDirty = false;
+      state.editorDraft = cloneZone(loadZone(d.id));
+      renderEditor();
+      toast('저장했어요');
+      return true;
+    }
+    function confirmDeleteZone(d) {
+      if (!d) return;
+      const n = (d.units || []).length;
+      openConfirm({
+        title: '구역 삭제',
+        message: '<b>' + esc(d.number) + ' · ' + esc(d.name || '이름 없음') + '</b> 구역과 세대 ' + n + '개를 삭제해요.<br>이미 남긴 S-13 기록은 그대로 남아요.',
+        confirmLabel: '삭제하기',
+        danger: true,
+        onConfirm: function () {
+          deleteZone(d.id);
+          resetEditorState();
+          if (state.selectedZoneId === d.id) { state.selectedZoneId = null; sset('jwt_zone', ''); }
+          ensureEditorLoaded();
+          renderManage();
+          toast('구역을 삭제했어요');
+        }
+      });
+    }
+    function updateEncInfo() {
+      const env = state.encEnvelope;
+      const btn = $('encLoadBtn');
+      btn.hidden = !env;
+      if (!env) { $('encFileInfo').textContent = ''; return; }
+      const when = env.createdAt ? fmtDateTime(env.createdAt) : '';
+      $('encFileInfo').textContent = '선택한 파일: ' + (state.encFileName || '.enc') + (when ? ' · ' + when + ' 저장본' : '') + '. 아래 비밀번호 칸에 암호를 넣고 ‘비밀번호로 열기’를 눌러 주세요.';
+    }
+    function renderCsvPreview(error, sourceName) {
+      const el = $('csvPreview');
+      if (error) {
+        el.innerHTML = '<div class="notice bad"><svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg><span>' + esc(error) + '</span></div>';
+        return;
+      }
+      const p = state.csvPreview;
+      if (!p) { el.innerHTML = ''; return; }
+      const zones = p.parsed.zones;
+      const existingNums = new Set(loadZones().map(function (z) { return str(z.number).trim(); }));
+      const newCount = zones.filter(function (z) { return !existingNums.has(str(z.number).trim()); }).length;
+      const updCount = zones.length - newCount;
+      el.innerHTML = '<div class="notice"><svg class="glyph" aria-hidden="true"><use href="#glyph-info"></use></svg><div>' +
+        '<b>' + esc(sourceName || 'CSV') + '</b>에서 구역 <b>' + zones.length + '개</b> · 세대 <b>' + p.parsed.unitCount + '개</b>를 읽었어요.<br>' +
+        '새 구역 ' + newCount + '개 · 기존 구역 덮어쓰기 ' + updCount + '개' + (p.parsed.skipped ? ' · 건너뛴 행 ' + p.parsed.skipped : '') +
+        '<div class="row wrap" style="margin-top:10px">' +
+          '<button type="button" class="btn-key sm" data-csv="apply">업로드 적용</button>' +
+          '<button type="button" class="btn-soft sm" data-csv="cancel">취소</button>' +
+        '</div></div></div>';
+    }
+    function setCsvPreview(text, sourceName) {
+      const parsed = csvToZones(text);
+      if (!parsed.ok) { state.csvPreview = null; renderCsvPreview(parsed.error); return; }
+      state.csvPreview = { parsed: parsed, sourceName: sourceName || 'CSV' };
+      renderCsvPreview(null, state.csvPreview.sourceName);
+    }
+    function applyCsvFromPreview() {
+      if (!state.csvPreview) return;
+      const res = applyCsvImport(state.csvPreview.parsed);
+      state.csvPreview = null;
+      resetEditorState();
+      ensureEditorLoaded();
+      renderManage();
+      $('csvPaste').value = '';
+      toast('구역 ' + (res.created + res.updated) + '개 · 세대 ' + res.units + '개를 불러왔어요');
+    }
+    function renderManage() {
+      const settings = getSettings();
+      $('congInput').value = settings.congregation || '우리 회중';
+      renderPublisherList();
+      renderGroupList();
+      const ok = cryptoAvailable();
+      $('encUnsupported').hidden = ok;
+      $('encSaveBtn').disabled = !ok;
+      $('encPickBtn').disabled = !ok;
+      $('encLoadBtn').disabled = !ok;
+      const hs = hasSample();
+      $('sampleAddBtn').disabled = hs;
+      $('sampleAddBtn').textContent = hs ? '샘플 있음' : '샘플 데이터 넣기';
+      if (state.csvPreview) renderCsvPreview(null, state.csvPreview.sourceName);
+      else $('csvPreview').innerHTML = '';
+      updateEncInfo();
+    }
+
+    /* ============================================================
+       Actions
+       ============================================================ */
+    function openZoneForm() {
+      const groups = getGroups();
+      openSheet(
+        '<h2 class="sheet-title">새 구역 추가</h2>' +
+        '<div class="sheet-body">' +
+          '<label class="field-label" for="nfNumber">구역 번호</label>' +
+          '<input id="nfNumber" class="input" type="text" placeholder="예: 12" maxlength="20" autocomplete="off">' +
+          '<label class="field-label" for="nfName">구역명</label>' +
+          '<input id="nfName" class="input" type="text" placeholder="예: 예시로 10길" maxlength="60" autocomplete="off">' +
+          '<label class="field-label" for="nfGroup">그룹</label>' +
+          '<div class="selwrap"><select id="nfGroup" class="select"><option value="">그룹 없음</option>' +
+            groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
+          '</select><svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></div>' +
+          '<label class="field-label" for="nfRound">회차</label>' +
+          '<input id="nfRound" class="input" type="number" inputmode="numeric" min="1" value="1">' +
+          '<div id="nfError" class="notice bad" hidden></div>' +
+        '</div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="cancel">취소</button>' +
+          '<button type="button" class="btn-key grow" data-sheet="confirm">만들기</button>' +
+        '</div>'
+      );
+      $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
+      $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
+        const number = $('nfNumber').value.trim();
+        const err = $('nfError');
+        const showErr = function (m) {
+          err.hidden = false;
+          err.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg><span>' + esc(m) + '</span>';
+        };
+        if (!number) { showErr('구역 번호를 입력해 주세요.'); return; }
+        if (loadZones().some(function (z) { return str(z.number).trim() === number; })) { showErr('같은 번호의 구역이 이미 있어요.'); return; }
+        const zone = createZone({ number: number, name: $('nfName').value.trim(), group: $('nfGroup').value, round: parseInt($('nfRound').value, 10) || 1 });
+        closeSheet();
+        state.editorZoneId = zone.id;
+        state.editorDraft = null;
+        state.editorDirty = false;
+        if (state.tab === 'manage') { ensureEditorLoaded(); renderManage(); }
+        else switchTab('manage');
+        setTimeout(function () {
+          const ec = $('editorCard');
+          if (ec && ec.scrollIntoView) ec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+        toast('구역을 만들었어요. 세대를 추가해 보세요');
+      });
+      setTimeout(function () { const n = $('nfNumber'); if (n) n.focus(); }, 60);
+    }
+    function openCompleteSheet(zone) {
+      const st = zoneStats(zone);
+      const pubs = getPublishers();
+      const pubChips = pubs.length
+        ? '<div class="chips" id="csPubs">' + pubs.map(function (p) {
+            return '<button type="button" class="chip" data-visitor="' + esc(p) + '">' + esc(p) + '</button>';
+          }).join('') + '</div>'
+        : '';
+      openSheet(
+        '<h2 class="sheet-title">구역 완료</h2>' +
+        '<div class="sheet-body">' +
+          '<div class="fill summarybox">' +
+            '<div class="sum-title">' + esc(zone.number) + ' · ' + esc(zone.name || '이름 없음') + ' · ' + zone.round + '회차</div>' +
+            '<div class="sum-line"><span><b>' + st.met + '</b> 만남</span><span><b>' + st.absent + '</b> 부재</span><span><b>' + st.banned + '</b> 방문금지</span><span><b>' + st.unvisited + '</b> 미방문</span></div>' +
+            '<div class="hint" style="margin-top:4px">전체 ' + st.total + '세대</div>' +
+          '</div>' +
+          (st.unvisited
+            ? '<div class="notice warn"><svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg><span>미방문 <b>' + st.unvisited + '세대</b>가 아직 있어요. 그래도 완료할까요?</span></div>'
+            : '') +
+          '<label class="field-label" for="csVisitor">방문자 (선택)</label>' +
+          pubChips +
+          '<input id="csVisitor" class="input" type="text" placeholder="방문자 이름" maxlength="30" autocomplete="off">' +
+          '<label class="field-label" for="csMemo">메모 (선택)</label>' +
+          '<input id="csMemo" class="input" type="text" placeholder="예: 1층 상가 재방문 예정" maxlength="200" autocomplete="off">' +
+        '</div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="cancel">취소</button>' +
+          '<button type="button" class="btn-key grow" data-sheet="confirm">완료 기록 저장</button>' +
+        '</div>',
+        {
+          onOpen: function (sh) {
+            sh.querySelectorAll('[data-visitor]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                sh.querySelectorAll('[data-visitor]').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                sh.querySelector('#csVisitor').value = btn.dataset.visitor;
+              });
+            });
+          }
+        }
+      );
+      $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
+      $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
+        const visitor = $('csVisitor').value.trim();
+        const memo = $('csMemo').value.trim();
+        const res = completeZone(zone.id, { visitor: visitor, memo: memo });
+        closeSheet();
+        if (res && res.ok) {
+          renderCard();
+          renderSampleBanner();
+          toast(zone.round + '회차 완료를 기록했어요');
+        } else {
+          toast('이미 완료된 구역이에요');
+        }
+      });
+    }
+    function openNewRoundSheet(zone) {
+      openConfirm({
+        title: (zone.round + 1) + '회차 시작',
+        message: '<b>' + esc(zone.number) + ' · ' + esc(zone.name || '') + '</b> 구역을 <b>' + (zone.round + 1) + '회차</b>로 넘겨요.<br>세대 상태를 모두 ‘미방문’으로 초기화하고, 방문금지 표시와 메모는 그대로 남겨요.',
+        confirmLabel: '새 회차 시작',
+        onConfirm: function () {
+          const res = startNewRound(zone.id);
+          if (res && res.ok) {
+            renderCard();
+            renderSampleBanner();
+            toast(res.zone.round + '회차를 시작했어요');
+          }
+        }
+      });
+    }
+    function onCardClick(e) {
+      const el = e.target.closest('[data-act]');
+      if (!el || el.disabled) return;
+      const act = el.dataset.act;
+      const zone = loadZone(state.selectedZoneId);
+      if (!zone) return;
+      if (act === 'open-editor') {
+        state.editorZoneId = zone.id;
+        state.editorDraft = null;
+        state.editorDirty = false;
+        switchTab('manage');
+        setTimeout(function () {
+          const ec = $('editorCard');
+          if (ec && ec.scrollIntoView) ec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+        return;
+      }
+      if (act === 'toggle-bld') {
+        const nowDone = toggleBuilding(zone, el.dataset.key);
+        renderCard();
+        toast(nowDone ? '건물을 완료로 표시했어요' : '건물을 미완료로 되돌렸어요');
+        return;
+      }
+      if (act === 'cycle-unit') { cycleUnit(zone, el.dataset.uid); renderCard(); return; }
+      if (act === 'toggle-detail') {
+        const u = el.dataset.uid;
+        if (state.expandedUnits.has(u)) state.expandedUnits.delete(u); else state.expandedUnits.add(u);
+        renderCard();
+        return;
+      }
+      if (act === 'set-state') {
+        setUnitState(zone, el.dataset.uid, parseInt(el.dataset.state, 10));
+        renderCard();
+        return;
+      }
+      if (act === 'done-zone') { openCompleteSheet(zone); return; }
+      if (act === 'undo-zone') {
+        const res = reopenZone(zone.id);
+        if (res && res.ok) { renderCard(); renderSampleBanner(); toast('완료를 되돌렸어요'); }
+        return;
+      }
+      if (act === 'new-round') { openNewRoundSheet(zone); return; }
+    }
+    function onClearSample() {
+      const n = clearSamples();
+      state.selectedZoneId = null; sset('jwt_zone', '');
+      state.expandedUnits.clear();
+      resetEditorState();
+      renderTopSub(); renderSampleBanner();
+      if (state.tab === 'manage') { ensureEditorLoaded(); renderManage(); }
+      else renderCurrentTab();
+      toast(n ? '샘플 데이터를 지웠어요' : '지울 샘플이 없어요');
+    }
+    function onSampleAdd() {
+      if (hasSample()) { toast('이미 샘플 구역이 있어요'); return; }
+      seedSample();
+      jset(SEED_KEY, '1');
+      renderSampleBanner();
+      if (state.tab === 'manage') renderManage();
+      toast('샘플 구역을 넣었어요');
+    }
+    function addPublisher() {
+      const v = $('pubInput').value.trim();
+      if (!v) { toast('이름을 입력해 주세요'); return; }
+      const pubs = getPublishers();
+      if (pubs.indexOf(v) >= 0) { toast('이미 명단에 있어요'); return; }
+      pubs.push(v); savePublishers(pubs);
+      $('pubInput').value = '';
+      renderPublisherList();
+      toast('전도인 명단에 추가했어요');
+    }
+    function addGroup() {
+      const v = $('grpInput').value.trim();
+      if (!v) { toast('그룹 이름을 입력해 주세요'); return; }
+      const gs = getGroups();
+      if (gs.indexOf(v) >= 0) { toast('이미 있는 그룹이에요'); return; }
+      gs.push(v); saveGroups(gs);
+      $('grpInput').value = '';
+      renderGroupList();
+      toast('그룹을 추가했어요');
+    }
+    function setEncMsg(kind, msg) {
+      const el = $('encMsg');
+      if (!msg) { el.hidden = true; el.innerHTML = ''; el.className = 'notice'; return; }
+      el.hidden = false;
+      el.className = 'notice ' + (kind || '');
+      const icon = kind === 'bad' ? 'alert-circle' : (kind === 'ok' ? 'check-circle' : 'info');
+      el.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-' + icon + '"></use></svg><span>' + esc(msg) + '</span>';
+    }
+    function handleJsonText(text, name) {
+      let payload;
+      try { payload = JSON.parse(str(text).replace(/^\uFEFF/, '')); }
+      catch (e) { toast('JSON 파일을 읽을 수 없어요'); return; }
+      const v = validateBackup(payload);
+      if (!v.ok) { toast(v.error); return; }
+      confirmRestore(payload, name || 'JSON 백업');
+    }
+    function confirmRestore(payload, label) {
+      const zoneCount = payload.zones.length;
+      const recCount = Array.isArray(payload.records) ? payload.records.length : 0;
+      const when = payload.exportedAt ? fmtDateTime(payload.exportedAt) : '';
+      openConfirm({
+        title: '백업 불러오기',
+        message: '<b>' + esc(label) + '</b><br>구역 ' + zoneCount + '개 · 기록 ' + recCount + '건' + (when ? ' · ' + esc(when) + ' 저장본' : '') +
+          '<br><br>지금 이 기기의 데이터(구역·세대·기록·전도인·그룹)를 모두 이 백업으로 바꿔요. 되돌릴 수 없어요.',
+        confirmLabel: '지금 데이터 바꾸기',
+        danger: true,
+        onConfirm: function () {
+          const res = restoreBackup(payload);
+          resetEditorState();
+          state.selectedZoneId = null; sset('jwt_zone', '');
+          state.expandedUnits.clear();
+          state.csvPreview = null;
+          renderTopSub(); renderSampleBanner();
+          if (state.tab === 'manage') { ensureEditorLoaded(); renderManage(); }
+          else renderCurrentTab();
+          toast('백업을 불러왔어요 · 구역 ' + res.zones + '개');
+        }
+      });
+    }
+    async function onEncSave() {
+      if (!cryptoAvailable()) { setEncMsg('bad', '이 환경은 암호화(crypto.subtle)를 지원하지 않아요.'); return; }
+      const pass = $('encPass').value;
+      const pass2 = $('encPass2').value;
+      if (pass.length < 8) { setEncMsg('bad', '비밀번호는 8자 이상이어야 해요 (12자 이상 권장).'); return; }
+      if (pass !== pass2) { setEncMsg('bad', '비밀번호 확인이 일치하지 않아요.'); return; }
+      const btn = $('encSaveBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '암호화하는 중…';
+      try {
+        const env = await encryptBackup(buildBackup(), pass);
+        const name = 'jw-territory-backup-' + stamp() + '.enc';
+        downloadBlob(name, JSON.stringify(env, null, 2), 'application/json;charset=utf-8');
+        $('encPass').value = '';
+        $('encPass2').value = '';
+        setEncMsg('ok', '암호화 백업을 만들었어요: ' + name + ' · 비밀번호는 저장되지 않았어요.');
+        toast('암호화 백업 파일을 저장했어요');
+      } catch (err) {
+        setEncMsg('bad', '암호화하지 못했어요' + (pass.length < 12 ? ' (비밀번호를 12자 이상으로 하면 더 안전해요)' : ''));
+      } finally {
+        btn.disabled = !cryptoAvailable();
+        btn.textContent = oldText;
+      }
+    }
+    function onEncFile(file) {
+      if (!file) return;
+      readFileText(file, function (text) {
+        let env;
+        try { env = JSON.parse(str(text).replace(/^\uFEFF/, '')); }
+        catch (e) { state.encEnvelope = null; updateEncInfo(); setEncMsg('bad', '암호화 파일(.enc)을 읽을 수 없어요.'); return; }
+        if (!env || env.format !== ENC_FORMAT || !env.salt || !env.iv || !env.ct) {
+          state.encEnvelope = null; updateEncInfo();
+          setEncMsg('bad', 'JW Territory 암호화 백업 형식(jw-territory-enc-v1)이 아니에요.');
+          return;
+        }
+        state.encEnvelope = env;
+        state.encFileName = file.name;
+        setEncMsg('', '');
+        updateEncInfo();
+      }, function () { setEncMsg('bad', '파일을 읽지 못했어요.'); });
+    }
+    async function onEncLoad() {
+      const env = state.encEnvelope;
+      if (!env) { setEncMsg('bad', '먼저 .enc 파일을 선택해 주세요.'); return; }
+      if (!cryptoAvailable()) { setEncMsg('bad', '이 환경은 암호화(crypto.subtle)를 지원하지 않아요.'); return; }
+      const pass = $('encPass').value;
+      if (!pass) { setEncMsg('bad', '비밀번호를 입력해 주세요.'); return; }
+      const btn = $('encLoadBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '여는 중…';
+      try {
+        const payload = await decryptBackup(env, pass);
+        const v = validateBackup(payload);
+        if (!v.ok) { setEncMsg('bad', v.error); return; }
+        $('encPass').value = '';
+        setEncMsg('ok', '암호를 풀었어요. 아래에서 백업 내용을 확인해 주세요.');
+        confirmRestore(payload, state.encFileName || '.enc');
+      } catch (err) {
+        if (err && err.code === 'BAD_PASSWORD') setEncMsg('bad', '비밀번호가 맞지 않거나 파일이 손상됐어요.');
+        else if (err && err.code === 'CRYPTO_UNSUPPORTED') setEncMsg('bad', '이 환경은 암호화(crypto.subtle)를 지원하지 않아요.');
+        else if (err && err.code === 'BAD_FORMAT') setEncMsg('bad', 'JW Territory 암호화 백업 형식이 아니에요.');
+        else setEncMsg('bad', '암호화 파일을 열지 못했어요.');
+      } finally {
+        btn.disabled = !cryptoAvailable();
+        btn.textContent = oldText;
+      }
+    }
+    function resetAll() {
+      listKeys('jwt_').forEach(function (k) { jdel(k); });
+      jset(SEED_KEY, '1');
+      resetEditorState();
+      state.selectedZoneId = null; sset('jwt_zone', '');
+      state.expandedUnits.clear();
+      state.csvPreview = null;
+      state.encEnvelope = null; state.encFileName = '';
+      setEncMsg('', '');
+      renderTopSub(); renderSampleBanner();
+      if (state.tab === 'manage') { ensureEditorLoaded(); renderManage(); }
+      else renderCurrentTab();
+      toast('모든 데이터를 지웠어요');
+    }
+
+    /* ============================================================
+       Tabs & init
+       ============================================================ */
+    function renderCurrentTab() {
+      if (state.tab === 'zones') renderZones();
+      else if (state.tab === 'card') renderCard();
+      else if (state.tab === 'status') renderStatus();
+      else if (state.tab === 'manage') renderManage();
+    }
+    function switchTab(tab) {
+      if (['zones', 'card', 'status', 'manage'].indexOf(tab) < 0) tab = 'zones';
+      state.tab = tab; sset('jwt_tab', tab);
+      ['zones', 'card', 'status', 'manage'].forEach(function (t) {
+        const v = $('view-' + t);
+        if (v) v.hidden = (t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderTopSub();
+      renderSampleBanner();
+      if (tab === 'manage') ensureEditorLoaded();
+      renderCurrentTab();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+
+    function bindStatic() {
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+      });
+      $('clearSampleBtn').addEventListener('click', onClearSample);
+      $('groupChips').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-groupf]'); if (!b) return;
+        state.group = b.dataset.groupf; renderGroupChips(); renderZoneList();
+      });
+      $('stateChips').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-statef]'); if (!b) return;
+        state.stateFilter = b.dataset.statef; renderStateChips(); renderZoneList();
+      });
+      $('searchInput').addEventListener('input', function (e) {
+        state.search = e.target.value; renderZoneList();
+      });
+      $('sortSel').addEventListener('change', function (e) {
+        state.sort = e.target.value; renderZoneList();
+      });
+      $('zoneList').addEventListener('click', function (e) {
+        const c = e.target.closest('[data-zone]'); if (!c) return;
+        state.selectedZoneId = c.dataset.zone; sset('jwt_zone', state.selectedZoneId);
+        state.expandedUnits.clear();
+        switchTab('card');
+      });
+      $('addZoneBtn').addEventListener('click', openZoneForm);
+      $('view-card').addEventListener('click', onCardClick);
+      $('view-card').addEventListener('change', function (e) {
+        if (e.target && e.target.id === 'cardZoneSel') {
+          state.selectedZoneId = e.target.value; sset('jwt_zone', state.selectedZoneId);
+          state.expandedUnits.clear();
+          renderCard();
+        }
+      });
+      $('view-card').addEventListener('input', function (e) {
+        const t = e.target;
+        if (t && t.dataset && t.dataset.uf === 'memo' && t.dataset.uid) {
+          const zone = loadZone(state.selectedZoneId); if (!zone) return;
+          const u = (zone.units || []).find(function (x) { return x.id === t.dataset.uid; });
+          if (!u) return;
+          u.memo = t.value;
+          saveZone(zone);
+        }
+      });
+      $('recordsCsvBtn').addEventListener('click', function () {
+        downloadBlob('jw-territory-s13-' + stamp() + '.csv', buildRecordsCsv(getRecords()), 'text/csv;charset=utf-8');
+        toast('S-13 기록 CSV를 저장했어요');
+      });
+      $('memoChips').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-memof]'); if (!b) return;
+        state.memoFilter = b.dataset.memof; renderMemoChips(); renderMemoList();
+      });
+      $('memoList').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-open-zone]'); if (!b) return;
+        state.selectedZoneId = b.dataset.openZone; sset('jwt_zone', state.selectedZoneId);
+        state.expandedUnits.add(b.dataset.openUnit);
+        switchTab('card');
+      });
+      // manage
+      $('saveCongBtn').addEventListener('click', function () {
+        const s = getSettings();
+        s.congregation = $('congInput').value.trim() || '우리 회중';
+        saveSettings(s);
+        renderTopSub(); renderSampleBanner();
+        toast('회중명을 저장했어요');
+      });
+      $('congInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('saveCongBtn').click(); });
+      $('editorNewBtn').addEventListener('click', openZoneForm);
+      $('editorBody').addEventListener('click', onEditorClick);
+      $('editorBody').addEventListener('input', onEditorInput);
+      $('editorBody').addEventListener('change', onEditorInput);
+      $('csvPickBtn').addEventListener('click', function () { $('csvFile').click(); });
+      $('csvFile').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        readFileText(f, function (txt) { setCsvPreview(txt, f.name); }, function () { toast('CSV 파일을 읽지 못했어요'); });
+      });
+      $('csvPasteBtn').addEventListener('click', function () {
+        const t = $('csvPaste').value;
+        if (!t.trim()) { toast('붙여넣은 CSV 내용이 없어요'); return; }
+        setCsvPreview(t, '붙여넣은 CSV');
+      });
+      $('csvPreview').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-csv]'); if (!b) return;
+        if (b.dataset.csv === 'cancel') { state.csvPreview = null; $('csvPreview').innerHTML = ''; return; }
+        if (b.dataset.csv === 'apply') applyCsvFromPreview();
+      });
+      $('sampleCsvBtn').addEventListener('click', function () {
+        downloadBlob('jw-territory-sample.csv', buildSampleCsv(), 'text/csv;charset=utf-8');
+        toast('샘플 CSV 양식을 저장했어요');
+      });
+      $('exportCsvBtn').addEventListener('click', function () {
+        downloadBlob('jw-territory-zones-' + stamp() + '.csv', buildAllZonesCsv(loadZones()), 'text/csv;charset=utf-8');
+        toast('전체 구역 CSV를 저장했어요');
+      });
+      $('jsonSaveBtn').addEventListener('click', function () {
+        const payload = buildBackup();
+        downloadBlob('jw-territory-backup-' + stamp() + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        toast('JSON 백업 파일을 저장했어요');
+      });
+      $('jsonLoadBtn').addEventListener('click', function () { $('jsonFile').click(); });
+      $('jsonFile').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        readFileText(f, function (txt) { handleJsonText(txt, f.name); }, function () { toast('JSON 파일을 읽지 못했어요'); });
+      });
+      $('encSaveBtn').addEventListener('click', onEncSave);
+      $('encPickBtn').addEventListener('click', function () { $('encFile').click(); });
+      $('encFile').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        onEncFile(f);
+      });
+      $('encLoadBtn').addEventListener('click', onEncLoad);
+      $('pubAddBtn').addEventListener('click', addPublisher);
+      $('pubInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPublisher(); });
+      $('pubList').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-pub]'); if (!b) return;
+        savePublishers(getPublishers().filter(function (p) { return p !== b.dataset.pub; }));
+        renderPublisherList();
+        toast('전도인을 삭제했어요');
+      });
+      $('grpAddBtn').addEventListener('click', addGroup);
+      $('grpInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addGroup(); });
+      $('grpList').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-grp]'); if (!b) return;
+        saveGroups(getGroups().filter(function (g) { return g !== b.dataset.grp; }));
+        renderGroupList();
+        toast('그룹을 삭제했어요');
+      });
+      $('sampleAddBtn').addEventListener('click', onSampleAdd);
+      $('resetBtn').addEventListener('click', function () { $('resetConfirm').hidden = false; $('resetBtn').hidden = true; });
+      $('resetNoBtn').addEventListener('click', function () { $('resetConfirm').hidden = true; $('resetBtn').hidden = false; });
+      $('resetYesBtn').addEventListener('click', function () {
+        $('resetConfirm').hidden = true; $('resetBtn').hidden = false;
+        resetAll();
+      });
+      $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeSheet(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
+    }
+
+    function init() {
+      ensureSeeded();
+      state.tab = 'zones';
+      const savedZone = sget('jwt_zone', '') || null;
+      state.selectedZoneId = savedZone;
+      bindStatic();
+      const savedTab = sget('jwt_tab', 'zones');
+      switchTab(['zones', 'card', 'status', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones');
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        window.addEventListener('load', function () {
+          try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+        });
+      }
+    }
+
+    /* ============================================================
+       Exports for verification
+       ============================================================ */
+    var JWT = {
+      parseCSV: parseCSV, csvToZones: csvToZones, applyCsvImport: applyCsvImport,
+      buildSampleCsv: buildSampleCsv, buildAllZonesCsv: buildAllZonesCsv, buildRecordsCsv: buildRecordsCsv, csvCell: csvCell,
+      parseBool: parseBool, naturalCompare: naturalCompare, bkey: bkey, effState: effState, zoneStats: zoneStats,
+      groupBuildings: groupBuildings, cycleUnit: cycleUnit, setUnitState: setUnitState, toggleBuilding: toggleBuilding,
+      materializeBuilding: materializeBuilding, completeZone: completeZone, reopenZone: reopenZone, startNewRound: startNewRound,
+      roundSummary: roundSummary, computeStats: computeStats, filterZones: filterZones, sortZones: sortZones,
+      buildBackup: buildBackup, validateBackup: validateBackup, restoreBackup: restoreBackup,
+      seedSample: seedSample, clearSamples: clearSamples, buildSampleZone: buildSampleZone, hasSample: hasSample,
+      ensureSeeded: ensureSeeded, encryptBackup: encryptBackup, decryptBackup: decryptBackup, cryptoAvailable: cryptoAvailable,
+      loadZones: loadZones, loadZone: loadZone, saveZone: saveZone, getRecords: getRecords, getGroups: getGroups,
+      getPublishers: getPublishers, getSettings: getSettings, saveSettings: saveSettings, saveGroups: saveGroups,
+      savePublishers: savePublishers, saveRecords: saveRecords, createZone: createZone, deleteZone: deleteZone,
+      addRecord: addRecord, todayStr: todayStr, fmtDateShort: fmtDateShort, fmtDateFull: fmtDateFull, fmtDateTime: fmtDateTime,
+      uid: uid, normalizeZone: normalizeZone, normalizeUnit: normalizeUnit,
+      ENC_FORMAT: ENC_FORMAT, PBKDF2_ITERATIONS: PBKDF2_ITERATIONS,
+      _jget: jget, _jset: jset, _listKeys: listKeys
+    };
+    if (typeof window !== 'undefined') window.JWT = JWT;
+
+    if (typeof document !== 'undefined' && document.getElementById) {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    }
+  })();
+  </script>
+</body>
+</html>
