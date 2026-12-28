@@ -832,7 +832,7 @@
       zone.doneBuildings = zone.doneBuildings || {};
       const b = groupBuildings(zone).find(function (x) { return x.key === key; });
       if (!b) return false;
-      const isDone = !!zone.doneBuildings[key] || (b.units.length > 0 && b.units.every(function (u) { return effState(u, zone) !== 0; }));
+      const isDone = !!zone.doneBuildings[key] || (b.units.length > 0 && b.units.every(function (u) { return effState(u, zone) !== 0; }) && b.units.some(function (u) { return effState(u, zone) !== 3; }));
       if (isDone) {
         b.units.forEach(function (u) { if (!u.banned) { u.state = 0; u.lastVisit = ''; } });
         delete zone.doneBuildings[key];
@@ -1543,7 +1543,7 @@
     function buildingHtml(zone, b) {
       const flags = zone.doneBuildings || {};
       const effs = b.units.map(function (u) { return effState(u, zone); });
-      const allDone = b.units.length > 0 && effs.every(function (s) { return s !== 0; });
+      const allDone = b.units.length > 0 && effs.every(function (s) { return s !== 0; }) && effs.some(function (s) { return s !== 3; });
       const bDone = !!flags[b.key] || allDone;
       const met = effs.filter(function (s) { return s === 1; }).length;
       const addr = [b.road, b.num].filter(Boolean).join(' ') || b.building || '주소 없음';
