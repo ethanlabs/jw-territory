@@ -2420,7 +2420,7 @@
               '<div class="seg">' + seg + '</div>' +
               '<input class="input memo-input" type="text" data-uf="memo" data-uid="' + esc(u.id) + '" value="' + esc(u.memo || '') + '" placeholder="메모 (예: 저녁 7시 이후가 좋아요)" maxlength="200" autocomplete="off">' +
               '<div class="unit-edit">' +
-                '<input class="input unit-detail-input" type="text" data-uf="detail" data-uid="' + esc(u.id) + '" value="' + esc(u.detail || '') + '" placeholder="호수 (예: 101호)" maxlength="40" autocomplete="off" aria-label="호수 수정">' +
+                '<input class="input unit-detail-input" type="text" data-uf="detail" data-uid="' + esc(u.id) + '" value="" placeholder="호수 수정 (예: 202-1)" maxlength="40" autocomplete="off" aria-label="호수 수정">' +
                 '<button type="button" class="btn-key sm" data-act="save-unit" data-uid="' + esc(u.id) + '">저장</button>' +
               '</div>' +
               (state.confirmDeleteUnits.has(u.id)
