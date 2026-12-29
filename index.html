@@ -394,6 +394,14 @@
       .zone-list { grid-template-columns: repeat(2, 1fr); }
       .tiles { grid-template-columns: repeat(4, 1fr); }
     }
+
+    /* ---- Supabase 온라인 모드 (GitHub Pages) ---- */
+    body.cloud-pub .tabbar { display: none; }
+    body.cloud-pub #view-card { padding-bottom: 28px; }
+    body.cloud-pub .top-entry-btn { display: inline-flex; }
+    .cloud-hide { display: none !important; }
+    .cloud-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e8f3ee; color: #1c6b46; border: 1px solid #b9dfcb; margin-left: 6px; vertical-align: middle; }
+    .cloud-pub .cloud-pill { background: #eef2ff; color: #3743a8; border-color: #c7cffb; }
   </style>
 </head>
 <body>
@@ -525,6 +533,7 @@
       <div class="card">
         <h2 class="sec-title">백업 · 복원</h2>
         <p class="hint" style="margin-top:6px">구역·세대·기록·설정을 한 파일로 저장해요. 다른 기기로 옮기거나 실수로 지웠을 때 되살릴 수 있어요.</p>
+        <div class="notice" id="cloudManageNote" hidden style="margin-top:8px"><svg class="glyph" aria-hidden="true"><use href="#glyph-info"></use></svg><span>온라인(Supabase) 모드예요. 구역·전도인·방문내역 변경은 서버에 바로 저장되고, 백업 파일 저장은 언제든 가능해요. 파일 복원(불러오기)은 오프라인 백업용이라 이 화면에서는 꺼 두었어요.</span></div>
         <div class="row wrap" style="margin-top:10px">
           <button type="button" id="jsonSaveBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>JSON 백업 저장</button>
           <button type="button" id="jsonLoadBtn" class="btn-soft"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>JSON 백업 불러오기</button>
@@ -580,7 +589,7 @@
         <div class="row wrap" style="margin-top:10px">
           <button type="button" id="sampleAddBtn" class="btn-soft">샘플 데이터 넣기</button>
         </div>
-        <p class="hint" style="margin-top:8px">모든 데이터는 이 기기의 저장소에만 보관되고 서버로 보내지 않아요. 암호화 백업 파일(.enc)도 비밀번호를 아는 사람만 열 수 있어요.</p>
+        <p class="hint" id="storageNote" style="margin-top:8px">모든 데이터는 이 기기의 저장소에만 보관되고 서버로 보내지 않아요. 암호화 백업 파일(.enc)도 비밀번호를 아는 사람만 열 수 있어요.</p>
         <div id="resetArea" class="danger-zone">
           <button type="button" id="resetBtn" class="btn-danger"><svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>전체 초기화</button>
           <div id="resetConfirm" class="confirm-box" hidden>
@@ -875,6 +884,14 @@
             }
           }
         }
+        // 1.5) 정적 배포(GitHub Pages) — Supabase 클라우드 모드
+        try {
+          if (typeof fetch === 'function' && typeof cloudPing === 'function' && await cloudPing()) {
+            mode = 'cloud';
+            readyResolve('cloud');
+            return;
+          }
+        } catch (e) {}
         // 2) 정적 배포(GitHub Pages): IndexedDB
         try {
           if (typeof indexedDB !== 'undefined') {
@@ -906,12 +923,14 @@
         map.set(k, v);
         rev++;
         if (mode === 'local') { try { localStorage.setItem(k, v); } catch (e) { onErr('저장 공간이 부족해 저장하지 못했어요'); } return; }
+        if (mode === 'cloud') return;
         if (mode === 'api' || mode === 'idb') { pending.set(k, { v: v }); schedule(); }
       }
       function removeItem(k) {
         map.delete(k);
         rev++;
         if (mode === 'local') { try { localStorage.removeItem(k); } catch (e) {} return; }
+        if (mode === 'cloud') return;
         if (mode === 'api' || mode === 'idb') { pending.set(k, { del: true }); schedule(); }
       }
       function key(i) {
@@ -1010,6 +1029,7 @@
       return {
         ready: ready,
         boot: boot,
+        replaceAll: function (rows) { map.clear(); reassemble(rows); rev++; },
         getItem: getItem,
         setItem: setItem,
         removeItem: removeItem,
@@ -1054,6 +1074,328 @@
       return out;
     }
 
+    /* ============================================================
+       Supabase Cloud (GitHub Pages 정적 배포용)
+       · 공개(publishable/anon) 키만 사용 — 테이블 직접 접근은 서버에서 차단되고 RPC만 허용
+       · 전도인: pub_* RPC / 관리자: 인증번호(메모리에만 보관)로 admin_* RPC
+       ============================================================ */
+    const CLOUD = {
+      url: 'https://wheyifzyaixgvqwwbtcm.supabase.co',
+      key: 'sb_publishable_UcHSLGuCZzdt9NpN-w-hJw_BGYOOOEA',
+      congKey: 'jwt_cloud_cong'
+    };
+    const cloud = {
+      mode: 'off',          // 'off' | 'pub' | 'admin'
+      publisher: '',
+      code: '',
+      zoneId: null,
+      zoneNo: '',
+      snap: null,
+      chain: Promise.resolve(),
+      busy: false,
+      pubTimer: null,
+      pubPending: null,
+      adminReady: false,
+      adminZones: {},
+      adminRecords: null,
+      adminPubs: null,
+      adminGroups: null,
+      adminSettings: null
+    };
+    function cloudActive() { return VStore.mode() === 'cloud'; }
+    function cloudPub() { return cloudActive() && cloud.mode === 'pub'; }
+    function cloudAdmin() { return cloudActive() && cloud.mode === 'admin' && cloud.adminReady; }
+    async function cloudRpc(name, args) {
+      const r = await fetch(CLOUD.url + '/rest/v1/rpc/' + name, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': CLOUD.key, 'Authorization': 'Bearer ' + CLOUD.key },
+        body: JSON.stringify(args || {})
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok) {
+        const err = new Error((j && j.message) || ('http ' + r.status));
+        err.status = r.status; err.detail = j;
+        throw err;
+      }
+      return j;
+    }
+    async function cloudPing() {
+      try {
+        const r = await fetch(CLOUD.url + '/rest/v1/', { headers: { apikey: CLOUD.key }, cache: 'no-store' });
+        return !!r && r.status < 500;
+      } catch (e) { return false; }
+    }
+    function entryGetRaw(key, fb) {
+      if (cloudActive()) {
+        try { const raw = localStorage.getItem(key); return raw == null ? fb : JSON.parse(raw); } catch (e) { return fb; }
+      }
+      return jget(key, fb);
+    }
+    function entrySetRaw(key, val) {
+      if (cloudActive()) {
+        try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+      }
+      return jset(key, val);
+    }
+    function getRecentCloud() {
+      const arr = entryGetRaw(ENTRY_RECENT_KEY, []);
+      if (!Array.isArray(arr)) return [];
+      const out = [];
+      arr.forEach(function (x) {
+        if (x && typeof x === 'object' && x.number && !out.some(function (o) { return String(o.number) === String(x.number); })) {
+          out.push({ id: x.id || '', number: String(x.number), name: x.name || '', status: x.status || '호별' });
+        }
+      });
+      return out.slice(0, ENTRY_RECENT_MAX);
+    }
+    function rememberRecentCloud(zone) {
+      if (!zone) return;
+      const list = getRecentCloud().filter(function (o) { return String(o.number) !== String(zone.number); });
+      list.unshift({ id: zone.id || '', number: String(zone.number), name: zone.name || '', status: zone.status || '호별' });
+      entrySetRaw(ENTRY_RECENT_KEY, list.slice(0, ENTRY_RECENT_MAX));
+    }
+    function cloudSnapFromZone(zone) {
+      const units = {};
+      (zone.units || []).forEach(function (u) {
+        units[u.id] = { state: u.state | 0, banned: !!u.banned, memo: u.memo || '', lastVisit: u.lastVisit || '' };
+      });
+      return { units: units, doneBuildings: JSON.stringify(zone.doneBuildings || {}), lastVisit: zone.lastVisit || '' };
+    }
+    function cloudApplyZone(zone) {
+      VStore.setItem(ZONE_PREFIX + zone.id, JSON.stringify(zone));
+      cloud.zoneId = zone.id; cloud.zoneNo = zone.number;
+      cloud.snap = cloudSnapFromZone(zone);
+      state.selectedZoneId = zone.id; sset('jwt_zone', zone.id);
+    }
+    function cloudPubSyncZone(zone) {
+      if (!cloudPub() || !zone || zone.id !== cloud.zoneId || !cloud.snap) return;
+      const snap = cloud.snap;
+      const q = [];
+      (zone.units || []).forEach(function (u) {
+        const o = snap.units[u.id];
+        if (!o) return;
+        const memo = u.memo || '', lv = u.lastVisit || '', st = u.state | 0;
+        if (o.state !== st || o.banned !== !!u.banned || o.memo !== memo || o.lastVisit !== lv) {
+          q.push({ unitId: u.id, state: st, memo: memo, lastVisit: lv });
+          snap.units[u.id] = { state: st, banned: !!u.banned, memo: memo, lastVisit: lv };
+        }
+      });
+      const db = JSON.stringify(zone.doneBuildings || {});
+      const lvZone = zone.lastVisit || '';
+      if (db !== snap.doneBuildings || lvZone !== snap.lastVisit) {
+        snap.doneBuildings = db; snap.lastVisit = lvZone;
+        q.push({ doneBuildings: zone.doneBuildings || {}, lastVisit: lvZone });
+      }
+      if (!q.length) return;
+      const publisher = cloud.publisher, zoneNo = cloud.zoneNo;
+      q.forEach(function (op) {
+        cloud.chain = cloud.chain.then(function () {
+          if (op.unitId) {
+            return cloudRpc('pub_set_unit', { p_publisher: publisher, p_zone_no: zoneNo, p_unit_id: op.unitId, p_state: op.state, p_memo: op.memo, p_last_visit: op.lastVisit });
+          }
+          return cloudRpc('pub_set_done_buildings', { p_publisher: publisher, p_zone_no: zoneNo, p_done_buildings: op.doneBuildings, p_last_visit: op.lastVisit });
+        }).then(function (res) {
+          if (res && res.ok === false && res.error === 'unknown_publisher') toast('전도인 이름이 명단에 없어 저장하지 못했어요');
+        }).catch(function () {
+          toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요');
+        });
+      });
+    }
+    function cloudPubFlush() {
+      if (cloud.pubTimer) { clearTimeout(cloud.pubTimer); cloud.pubTimer = null; }
+      if (cloud.pubPending) { const zz = cloud.pubPending; cloud.pubPending = null; cloudPubSyncZone(zz); }
+      return cloud.chain;
+    }
+    async function cloudPubComplete(zone, visitor, memo) {
+      try {
+        await cloudPubFlush();
+        const res = await cloudRpc('pub_complete_zone', { p_publisher: cloud.publisher, p_zone_no: zone.number, p_visitor: visitor || '', p_memo: memo || '' });
+        if (!res || res.ok !== true) {
+          toast(res && res.error === 'already_done' ? '이미 완료된 구역이에요' : '구역 완료를 저장하지 못했어요');
+          return false;
+        }
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast(zone.round + '회차 완료를 기록했어요');
+        return true;
+      } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
+    async function cloudPubReopen(zone) {
+      try {
+        await cloudPubFlush();
+        const res = await cloudRpc('pub_reopen_zone', { p_publisher: cloud.publisher, p_zone_no: zone.number });
+        if (!res || res.ok !== true) { toast('완료를 되돌리지 못했어요'); return false; }
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast('완료를 되돌렸어요');
+        return true;
+      } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
+    async function cloudPubNewRound(zone) {
+      try {
+        await cloudPubFlush();
+        const res = await cloudRpc('pub_new_round', { p_publisher: cloud.publisher, p_zone_no: zone.number });
+        if (!res || res.ok !== true) { toast('새 회차를 시작하지 못했어요'); return false; }
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast(res.zone.round + '회차를 시작했어요');
+        return true;
+      } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
+    function cloudAdminSaveZone(z) {
+      if (!cloudAdmin() || !z || !z.id) return;
+      clearTimeout(cloud.adminZones[z.id]);
+      const copy = clone(z);
+      cloud.adminZones[z.id] = setTimeout(function () {
+        cloud.chain = cloud.chain.then(function () {
+          return cloudRpc('admin_save_zone', { p_code: cloud.code, p_zone: copy });
+        }).then(function (res) {
+          if (res && res.ok === false && res.error === 'bad_code') toast('관리자 인증이 만료됐어요. 다시 인증해 주세요');
+        }).catch(function () { toast('서버에 구역을 저장하지 못했어요'); });
+      }, 700);
+    }
+    function cloudAdminDeleteZone(id) {
+      if (!cloudAdmin() || !id) return;
+      clearTimeout(cloud.adminZones[id]);
+      cloud.chain = cloud.chain.then(function () {
+        return cloudRpc('admin_delete_zone', { p_code: cloud.code, p_zone_id: id });
+      }).catch(function () { toast('서버에서 구역을 지우지 못했어요'); });
+    }
+    function cloudAdminRecords(list) {
+      if (!cloudAdmin()) return;
+      const prev = cloud.adminRecords || {};
+      const next = {};
+      const upserts = [], removes = [];
+      (list || []).forEach(function (r) {
+        if (r && r.id) {
+          const s = JSON.stringify(r);
+          next[r.id] = s;
+          if (prev[r.id] !== s) upserts.push(r);
+        }
+      });
+      Object.keys(prev).forEach(function (id) { if (!(id in next)) removes.push(id); });
+      cloud.adminRecords = next;
+      if (!upserts.length && !removes.length) return;
+      const up = upserts.slice(0, 500), rm = removes.slice();
+      cloud.chain = cloud.chain.then(function () {
+        return cloudRpc('admin_upsert_records', { p_code: cloud.code, p_records: up });
+      }).then(function () {
+        if (rm.length) return cloudRpc('admin_delete_records', { p_code: cloud.code, p_ids: rm });
+      }).catch(function () { toast('서버에 방문내역을 저장하지 못했어요'); });
+    }
+    function cloudAdminPublishers(list) {
+      if (!cloudAdmin()) return;
+      const s = JSON.stringify(list || []);
+      if (s === cloud.adminPubs) return;
+      cloud.adminPubs = s;
+      cloud.chain = cloud.chain.then(function () {
+        return cloudRpc('admin_save_publishers', { p_code: cloud.code, p_publishers: list || [] });
+      }).catch(function () { toast('서버에 전도인 명단을 저장하지 못했어요'); });
+    }
+    function cloudAdminGroups(list) {
+      if (!cloudAdmin()) return;
+      const s = JSON.stringify(list || []);
+      if (s === cloud.adminGroups) return;
+      cloud.adminGroups = s;
+      cloud.chain = cloud.chain.then(function () {
+        return cloudRpc('admin_save_groups', { p_code: cloud.code, p_groups: list || [] });
+      }).catch(function () { toast('서버에 그룹을 저장하지 못했어요'); });
+    }
+    function cloudAdminSettings(s) {
+      if (!cloudAdmin()) return;
+      const str = JSON.stringify(s || {});
+      if (str === cloud.adminSettings) return;
+      cloud.adminSettings = str;
+      cloud.chain = cloud.chain.then(function () {
+        return cloudRpc('admin_save_settings', { p_code: cloud.code, p_settings: s || {} });
+      }).catch(function () { toast('서버에 설정을 저장하지 못했어요'); });
+    }
+    const CloudHook = {
+      saveZone: function (z) {
+        if (!cloudActive()) return;
+        if (cloud.mode === 'pub') {
+          if (!z || z.id !== cloud.zoneId) return;
+          cloud.pubPending = z;
+          if (!cloud.pubTimer) {
+            cloud.pubTimer = setTimeout(function () {
+              cloud.pubTimer = null;
+              const zz = cloud.pubPending; cloud.pubPending = null;
+              if (zz) cloudPubSyncZone(zz);
+            }, 350);
+          }
+        } else if (cloudAdmin()) cloudAdminSaveZone(z);
+      },
+      deleteZone: function (id) { if (cloudActive() && cloudAdmin()) cloudAdminDeleteZone(id); },
+      records: function (list) { if (cloudActive() && cloudAdmin()) cloudAdminRecords(list); },
+      publishers: function (list) { if (cloudActive() && cloudAdmin()) cloudAdminPublishers(list); },
+      groups: function (list) { if (cloudActive() && cloudAdmin()) cloudAdminGroups(list); },
+      settings: function (s) { if (cloudActive() && cloudAdmin()) cloudAdminSettings(s); }
+    };
+    async function cloudAdminLogin(code, showErr) {
+      if (cloud.busy) return false;
+      cloud.busy = true;
+      const bootEl = $('boot'); const bt = $('bootText');
+      try {
+        const sum = await cloudRpc('admin_verify', { p_code: code });
+        if (!sum || sum.ok !== true) { showErr('관리자 인증번호가 맞지 않아요.'); return false; }
+        showErr('');
+        if (bootEl) { bootEl.hidden = false; if (bt) bt.textContent = '관리자 데이터를 불러오는 중…'; }
+        const meta = await cloudRpc('admin_get_meta', { p_code: code });
+        if (!meta || meta.ok !== true) { showErr('관리자 데이터를 불러오지 못했어요.'); if (bootEl) bootEl.hidden = true; return false; }
+        const settings = Object.assign({ congregation: sum.congregation || '우리 회중' }, meta.settings || {});
+        if (!settings.congregation) settings.congregation = '우리 회중';
+        const rows = [];
+        rows.push([SETTINGS_KEY, JSON.stringify(settings)]);
+        rows.push([GROUPS_KEY, JSON.stringify(meta.groups || [])]);
+        rows.push([PUBS_KEY, JSON.stringify(meta.publishers || [])]);
+        let off = 0, total = 0;
+        while (true) {
+          const page = await cloudRpc('admin_get_zones', { p_code: code, p_offset: off, p_limit: 50 });
+          if (!page || page.ok !== true) throw new Error('zones');
+          total = page.total || 0;
+          const zs = page.zones || [];
+          zs.forEach(function (z) { rows.push([ZONE_PREFIX + z.id, JSON.stringify(z)]); });
+          off += zs.length;
+          if (!zs.length || off >= total) break;
+        }
+        let roff = 0, rtotal = 0; const recsAll = [];
+        while (true) {
+          const rp = await cloudRpc('admin_get_records', { p_code: code, p_offset: roff, p_limit: 1000 });
+          if (!rp || rp.ok !== true) throw new Error('records');
+          rtotal = rp.total || 0;
+          const rs = rp.records || [];
+          rs.forEach(function (r) { recsAll.push(r); });
+          roff += rs.length;
+          if (!rs.length || roff >= rtotal) break;
+        }
+        rows.push([RECORDS_KEY, JSON.stringify(recsAll)]);
+        rows.push([SEED_KEY, '1']);
+        VStore.replaceAll(rows);
+        cloud.mode = 'admin'; cloud.code = code; cloud.publisher = '';
+        cloud.adminReady = true; cloud.zoneId = null; cloud.zoneNo = ''; cloud.snap = null;
+        setCurrentPublisher('');
+        cloud.adminZones = {};
+        cloud.adminRecords = {};
+        recsAll.forEach(function (r) { if (r && r.id) cloud.adminRecords[r.id] = JSON.stringify(r); });
+        cloud.adminPubs = JSON.stringify(meta.publishers || []);
+        cloud.adminGroups = JSON.stringify(meta.groups || []);
+        cloud.adminSettings = JSON.stringify(settings);
+        state.selectedZoneId = null; sset('jwt_zone', '');
+        state.expandedUnits.clear();
+        document.body.classList.remove('cloud-pub');
+        closeSheet();
+        if (bootEl) bootEl.hidden = true;
+        leaveEntry('zones');
+        toast('관리자 모드로 접속했어요 · 구역 ' + total + ' · 방문내역 ' + rtotal + '건');
+        return true;
+      } catch (e) {
+        if (bootEl) bootEl.hidden = true;
+        showErr('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return false;
+      } finally { cloud.busy = false; }
+    }
+
     const DEFAULT_GROUPS = ['상가', '화', '수', '목', '토', '일', '아파트', '편지', '전화', '비공식', '편의점'];
     const STATUSES = ['호별', '부재1', '부재2', '완료'];
     const STATE_LABEL = ['미방문', '만남', '부재', '방문금지'];
@@ -1066,19 +1408,19 @@
       if (!out.congregation) out.congregation = '우리 회중';
       return out;
     }
-    function saveSettings(s) { jset(SETTINGS_KEY, s); }
+    function saveSettings(s) { jset(SETTINGS_KEY, s); CloudHook.settings(s); }
     function getGroups() {
       const g = jget(GROUPS_KEY, null);
       if (!Array.isArray(g)) return DEFAULT_GROUPS.slice();
       return g.filter(function (x) { return typeof x === 'string'; });
     }
-    function saveGroups(g) { jset(GROUPS_KEY, g); }
+    function saveGroups(g) { jset(GROUPS_KEY, g); CloudHook.groups(g); }
     function getPublishers() {
       const p = jget(PUBS_KEY, null);
       if (!Array.isArray(p)) return [];
       return p.filter(function (x) { return typeof x === 'string'; });
     }
-    function savePublishers(p) { jset(PUBS_KEY, p); }
+    function savePublishers(p) { jset(PUBS_KEY, p); CloudHook.publishers(p); }
     const REC_SLICE = 200;
     const REC_SLICE_PREFIX = 'jwt_recs:';
     function recSliceKeys() {
@@ -1114,6 +1456,7 @@
         if (!(idx >= 0 && idx < n)) jdel(k);
       });
       if (LS.getItem(RECORDS_KEY) != null) jdel(RECORDS_KEY);
+      CloudHook.records(list);
     }
     function addRecord(rec) {
       const nowD = new Date();
@@ -1182,7 +1525,7 @@
       const z = jget(ZONE_PREFIX + id, null);
       return z ? normalizeZone(z, id) : null;
     }
-    function saveZone(z) { jset(ZONE_PREFIX + z.id, z); }
+    function saveZone(z) { jset(ZONE_PREFIX + z.id, z); CloudHook.saveZone(z); }
     function loadZones() {
       if (_zonesCache && _zonesCacheRev === VStore.rev) return _zonesCache;
       const zs = getZoneIds().map(loadZone).filter(function (z) { return !!z; });
@@ -1190,7 +1533,7 @@
       _zonesCacheRev = VStore.rev;
       return zs;
     }
-    function deleteZone(id) { jdel(ZONE_PREFIX + id); }
+    function deleteZone(id) { jdel(ZONE_PREFIX + id); CloudHook.deleteZone(id); }
 
     function bkey(u) { return str(u.road) + '|' + str(u.num) + '|' + str(u.building); }
     function effState(u, zone) {
@@ -2034,10 +2377,10 @@
         : '';
       $('cardTop').innerHTML =
         '<div class="card">' +
-          '<div class="selwrap">' +
+          (cloudPub() ? '' : '<div class="selwrap">' +
             '<select id="cardZoneSel" class="select" aria-label="구역 선택">' + sel + '</select>' +
             '<svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>' +
-          '</div>' +
+          '</div>') +
           '<div class="chead">' +
             '<div class="zrow1">' +
               '<span class="znum">' + esc(zone.number) + '</span>' +
@@ -2055,7 +2398,7 @@
             '</div>' +
             '<div class="chead-links">' +
               '<a class="maplink" href="' + esc(mapUrl(zone)) + '" target="_blank" rel="noopener"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>지도에서 보기</a>' +
-              '<button type="button" class="linkbtn" data-act="open-editor">구역 편집</button>' +
+              (cloudPub() ? '' : '<button type="button" class="linkbtn" data-act="open-editor">구역 편집</button>') +
             '</div>' +
           '</div>' +
           doneBox +
@@ -2064,7 +2407,7 @@
       const bs = groupBuildings(zone);
       if (!bs.length) {
         $('cardBuildings').innerHTML = '<div class="card empty">세대가 아직 없어요.<br>관리 탭의 구역 편집기에서 세대를 추가하거나<br>CSV로 올려 주세요.' +
-          '<div style="margin-top:12px"><button type="button" class="btn-key" data-act="open-editor">구역 편집 열기</button></div></div>';
+          (cloudPub() ? '' : '<div style="margin-top:12px"><button type="button" class="btn-key" data-act="open-editor">구역 편집 열기</button></div>') + '</div>';
       } else {
         $('cardBuildings').innerHTML = bs.map(function (b) { return buildingHtml(zone, b); }).join('');
       }
@@ -2493,13 +2836,19 @@
       renderPublisherList();
       renderGroupList();
       const ok = cryptoAvailable();
+      const isCloud = cloudActive();
       $('encUnsupported').hidden = ok;
       $('encSaveBtn').disabled = !ok;
-      $('encPickBtn').disabled = !ok;
-      $('encLoadBtn').disabled = !ok;
+      $('encPickBtn').disabled = isCloud || !ok;
+      $('encLoadBtn').disabled = isCloud || !ok;
+      if ($('jsonLoadBtn')) $('jsonLoadBtn').disabled = isCloud;
+      if ($('resetBtn')) $('resetBtn').disabled = isCloud;
       const hs = hasSample();
-      $('sampleAddBtn').disabled = hs;
-      $('sampleAddBtn').textContent = hs ? '샘플 있음' : '샘플 데이터 넣기';
+      $('sampleAddBtn').disabled = isCloud || hs;
+      $('sampleAddBtn').textContent = isCloud ? '온라인 모드에서는 샘플을 넣지 않아요' : (hs ? '샘플 있음' : '샘플 데이터 넣기');
+      const cn = $('cloudManageNote'); if (cn) cn.hidden = !isCloud;
+      const sn = $('storageNote');
+      if (sn) sn.textContent = isCloud ? '온라인(Supabase) 모드에서는 변경한 구역·전도인·방문내역이 서버에 저장되고, 전도인들이 링크로 바로 불러 볼 수 있어요.' : '모든 데이터는 이 기기의 저장소에만 보관되고 서버로 보내지 않아요. 암호화 백업 파일(.enc)도 비밀번호를 아는 사람만 열 수 있어요.';
       if (state.csvPreview) renderCsvPreview(null, state.csvPreview.sourceName);
       else $('csvPreview').innerHTML = '';
       updateEncInfo();
@@ -2602,6 +2951,7 @@
       $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
         const visitor = $('csVisitor').value.trim();
         const memo = $('csMemo').value.trim();
+        if (cloudPub()) { closeSheet(); cloudPubComplete(zone, visitor, memo); return; }
         const res = completeZone(zone.id, { visitor: visitor, memo: memo });
         closeSheet();
         if (res && res.ok) {
@@ -2619,6 +2969,7 @@
         message: '<b>' + esc(zone.number) + ' · ' + esc(zone.name || '') + '</b> 구역을 <b>' + (zone.round + 1) + '회차</b>로 넘겨요.<br>세대 상태를 모두 ‘미방문’으로 초기화하고, 방문금지 표시와 메모는 그대로 남겨요.',
         confirmLabel: '새 회차 시작',
         onConfirm: function () {
+          if (cloudPub()) { cloudPubNewRound(zone); return; }
           const res = startNewRound(zone.id);
           if (res && res.ok) {
             renderCard();
@@ -2635,6 +2986,7 @@
       const zone = loadZone(state.selectedZoneId);
       if (!zone) return;
       if (act === 'open-editor') {
+        if (cloudPub()) { toast('전도인 화면에서는 구역을 편집할 수 없어요. 관리자 모드에서 편집해 주세요.'); return; }
         state.editorZoneId = zone.id;
         state.editorDraft = null;
         state.editorDirty = false;
@@ -2665,6 +3017,7 @@
       }
       if (act === 'done-zone') { openCompleteSheet(zone); return; }
       if (act === 'undo-zone') {
+        if (cloudPub()) { cloudPubReopen(zone); return; }
         const res = reopenZone(zone.id);
         if (res && res.ok) { renderCard(); renderSampleBanner(); toast('완료를 되돌렸어요'); }
         return;
@@ -2877,7 +3230,7 @@
       return loadZones().some(function (z) { return !z.sample; });
     }
     function getRecentIds() {
-      const arr = jget(ENTRY_RECENT_KEY, []);
+      const arr = entryGetRaw(ENTRY_RECENT_KEY, []);
       if (!Array.isArray(arr)) return [];
       const out = [];
       arr.forEach(function (x) {
@@ -2889,10 +3242,10 @@
       if (!zoneId) return;
       const ids = getRecentIds().filter(function (id) { return id !== zoneId; });
       ids.unshift(zoneId);
-      jset(ENTRY_RECENT_KEY, ids.slice(0, ENTRY_RECENT_MAX));
+      entrySetRaw(ENTRY_RECENT_KEY, ids.slice(0, ENTRY_RECENT_MAX));
     }
-    function getEntryName() { return String(jget(ENTRY_NAME_KEY, '') || ''); }
-    function saveEntryName(name) { jset(ENTRY_NAME_KEY, String(name == null ? '' : name).trim()); }
+    function getEntryName() { return String(entryGetRaw(ENTRY_NAME_KEY, '') || ''); }
+    function saveEntryName(name) { entrySetRaw(ENTRY_NAME_KEY, String(name == null ? '' : name).trim()); }
     function getCurrentPublisher() {
       if (state.currentPublisher) return state.currentPublisher;
       return sget(CURRENT_PUB_KEY, '') || '';
@@ -2901,9 +3254,13 @@
       state.currentPublisher = String(name == null ? '' : name).trim();
       sset(CURRENT_PUB_KEY, state.currentPublisher);
     }
-    function getEntryDefault() { return jget(ENTRY_DEFAULT_KEY, false) === true; }
-    function setEntryDefault(on) { jset(ENTRY_DEFAULT_KEY, !!on); }
+    function getEntryDefault() { return entryGetRaw(ENTRY_DEFAULT_KEY, false) === true; }
+    function setEntryDefault(on) { entrySetRaw(ENTRY_DEFAULT_KEY, !!on); }
     function congregationLabel() {
+      if (cloudActive()) {
+        const cc = String(entryGetRaw(CLOUD.congKey, '') || '').trim();
+        if (cc) return cc;
+      }
       const s = getSettings();
       const n = String(s.congregationName || s.congregation || '').trim();
       return n || '우리 회중';
@@ -2920,30 +3277,59 @@
       const sub = $('entrySub');
       if (sub) sub.textContent = '- ' + congregationLabel() + ' -';
       const dl = $('entryPubList');
-      if (dl) dl.innerHTML = getPublishers().map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('');
+      const isCloud = cloudActive();
+      if (dl) {
+        if (isCloud) {
+          const names = [];
+          getRecentCloud().forEach(function (r) { if (r.name && names.indexOf(r.name) < 0) names.push(r.name); });
+          const me = getEntryName(); if (me && names.indexOf(me) < 0) names.push(me);
+          dl.innerHTML = names.map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('');
+        } else {
+          dl.innerHTML = getPublishers().map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('');
+        }
+      }
       const nameEl = $('entryName');
       if (nameEl && !nameEl.value) nameEl.value = getEntryName() || getCurrentPublisher() || '';
-      const empty = !hasRealZones();
+      const empty = !isCloud && !hasRealZones();
       const emptyEl = $('entryEmpty'); if (emptyEl) emptyEl.hidden = !empty;
       const emptyBtn = $('entryEmptyAdmin'); if (emptyBtn) emptyBtn.hidden = !empty;
-      const byId = {};
-      loadZones().forEach(function (z) { byId[z.id] = z; });
-      const recent = getRecentIds().map(function (id) { return byId[id]; })
-        .filter(function (z) { return !!z && !z.sample; }).slice(0, ENTRY_RECENT_MAX);
       const wrap = $('entryRecentWrap');
-      if (wrap) {
-        if (recent.length) {
-          wrap.hidden = false;
-          $('entryRecent').innerHTML = recent.map(function (z) {
-            return '<button type="button" class="entry-recent-item" data-entry-zone="' + esc(z.id) + '">' +
-              '<span class="znum">' + esc(z.number) + '</span>' +
-              '<span class="zname">' + esc(z.name || '이름 없음') + '</span>' +
-              statusBadge(z.status) +
-            '</button>';
-          }).join('');
-        } else {
-          wrap.hidden = true;
-          $('entryRecent').innerHTML = '';
+      if (isCloud) {
+        const recentC = getRecentCloud();
+        if (wrap) {
+          if (recentC.length) {
+            wrap.hidden = false;
+            $('entryRecent').innerHTML = recentC.map(function (z) {
+              return '<button type="button" class="entry-recent-item" data-entry-no="' + esc(z.number) + '">' +
+                '<span class="znum">' + esc(z.number) + '</span>' +
+                '<span class="zname">' + esc(z.name || '이름 없음') + '</span>' +
+                statusBadge(z.status) +
+              '</button>';
+            }).join('');
+          } else {
+            wrap.hidden = true;
+            $('entryRecent').innerHTML = '';
+          }
+        }
+      } else {
+        const byId = {};
+        loadZones().forEach(function (z) { byId[z.id] = z; });
+        const recent = getRecentIds().map(function (id) { return byId[id]; })
+          .filter(function (z) { return !!z && !z.sample; }).slice(0, ENTRY_RECENT_MAX);
+        if (wrap) {
+          if (recent.length) {
+            wrap.hidden = false;
+            $('entryRecent').innerHTML = recent.map(function (z) {
+              return '<button type="button" class="entry-recent-item" data-entry-zone="' + esc(z.id) + '">' +
+                '<span class="znum">' + esc(z.number) + '</span>' +
+                '<span class="zname">' + esc(z.name || '이름 없음') + '</span>' +
+                statusBadge(z.status) +
+              '</button>';
+            }).join('');
+          } else {
+            wrap.hidden = true;
+            $('entryRecent').innerHTML = '';
+          }
         }
       }
       const tg = $('entryDefaultToggle');
@@ -2983,6 +3369,7 @@
       return name;
     }
     function startEntry() {
+      if (cloudActive()) { cloudStartEntry(); return; }
       const numEl = $('entryNumber');
       const rawNum = String(numEl && numEl.value ? numEl.value : '').trim();
       if (!hasRealZones()) {
@@ -3010,6 +3397,84 @@
       leaveEntry('card');
       toast(zone.number + ' · ' + (zone.name || '구역') + ' 카드를 열었어요');
     }
+    async function cloudStartEntry() {
+      const nameEl = $('entryName'), numEl = $('entryNumber');
+      const name = String(nameEl && nameEl.value ? nameEl.value : '').trim();
+      const num = String(numEl && numEl.value ? numEl.value : '').trim();
+      if (!name) { setEntryError('전도인 이름을 입력해 주세요.'); try { nameEl.focus(); } catch (e) {} return; }
+      if (!num) { setEntryError('구역번호를 입력해 주세요.'); try { numEl.focus(); } catch (e) {} return; }
+      if (cloud.busy) return;
+      cloud.busy = true;
+      const btn = $('entryStartBtn'); const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '불러오는 중…'; }
+      setEntryError('');
+      try {
+        const res = await cloudRpc('pub_get_zone_card', { p_publisher: name, p_zone_no: num });
+        if (!res || res.ok !== true) {
+          if (res && res.error === 'unknown_publisher') setEntryError('등록된 전도인 이름이 아니에요. 이름을 확인해 주세요.');
+          else if (res && res.error === 'zone_not_found') setEntryError('등록되지 않은 구역번호예요.');
+          else setEntryError('카드를 불러오지 못했어요.');
+          return;
+        }
+        const pubName = res.publisher || name;
+        saveEntryName(pubName); setCurrentPublisher(pubName);
+        entrySetRaw(CLOUD.congKey, res.congregation || '');
+        const zone = normalizeZone(res.zone, res.zone && res.zone.id);
+        cloud.mode = 'pub'; cloud.publisher = pubName; cloud.code = ''; cloud.adminReady = false;
+        cloud.pubPending = null; if (cloud.pubTimer) { clearTimeout(cloud.pubTimer); cloud.pubTimer = null; }
+        VStore.replaceAll([
+          [SETTINGS_KEY, JSON.stringify({ congregation: res.congregation || '우리 회중', congregationName: res.congregation || '우리 회중' })],
+          [ZONE_PREFIX + zone.id, JSON.stringify(zone)]
+        ]);
+        cloud.zoneId = zone.id; cloud.zoneNo = zone.number; cloud.snap = cloudSnapFromZone(zone);
+        state.selectedZoneId = zone.id; sset('jwt_zone', zone.id); state.expandedUnits.clear();
+        rememberRecentCloud(zone);
+        document.body.classList.add('cloud-pub');
+        leaveEntry('card');
+        toast(zone.number + ' · ' + (zone.name || '구역') + ' 카드를 열었어요');
+      } catch (e) {
+        setEntryError('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        cloud.busy = false;
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+      }
+    }
+    function openRecentCloudZone(no) {
+      const name = String((getCurrentPublisher() || getEntryName() || '')).trim();
+      const nameEl = $('entryName'), numEl = $('entryNumber');
+      if (nameEl) nameEl.value = name;
+      if (numEl) numEl.value = no;
+      if (!name) { setEntryError('전도인 이름을 먼저 입력해 주세요.'); try { nameEl.focus(); } catch (e) {} return; }
+      cloudStartEntry();
+    }
+    function openAdminSheet() {
+      openSheet(
+        '<h2 class="sheet-title">관리자 인증</h2>' +
+        '<div class="sheet-body">' +
+          '<p class="hint">관리자 인증번호를 입력하면 구역·현황(S-13)·전도인·방문내역을 서버에서 불러와 관리할 수 있어요.</p>' +
+          '<label class="field-label" for="adminCodeInput">관리자 인증번호</label>' +
+          '<input id="adminCodeInput" class="input" type="password" autocomplete="off" inputmode="text">' +
+          '<div id="adminCodeErr" class="notice bad" hidden></div>' +
+        '</div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="cancel">취소</button>' +
+          '<button type="button" class="btn-key grow" data-sheet="confirm">확인</button>' +
+        '</div>'
+      );
+      $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
+      $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
+        const code = $('adminCodeInput').value;
+        const err = $('adminCodeErr');
+        const showErr = function (m) {
+          if (!m) { err.hidden = true; err.innerHTML = ''; return; }
+          err.hidden = false;
+          err.innerHTML = '<span>' + esc(m) + '</span>';
+        };
+        if (!code) { showErr('관리자 인증번호를 입력해 주세요.'); return; }
+        cloudAdminLogin(code, showErr);
+      });
+      setTimeout(function () { const el = $('adminCodeInput'); if (el) el.focus(); }, 60);
+    }
     function openRecentEntryZone(zoneId) {
       const zone = loadZone(zoneId);
       if (!zone || zone.sample) {
@@ -3036,7 +3501,8 @@
       const cp = getCurrentPublisher();
       el.innerHTML =
         '<button type="button" class="btn-soft sm" data-cardhome="1"><svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>홈</button>' +
-        '<span class="card-who' + (cp ? '' : ' off') + '">' + (cp ? '전도인 <b>' + esc(cp) + '</b>' : '전도인 미입장') + '</span>';
+        '<span class="card-who' + (cp ? '' : ' off') + '">' + (cp ? '전도인 <b>' + esc(cp) + '</b>' : '전도인 미입장') + '</span>' +
+        (cloudActive() ? '<span class="cloud-pill">' + (cloudAdmin() ? '관리자 · 서버 실시간' : '서버 실시간') + '</span>' : '');
     }
 
     /* ============================================================
@@ -3050,6 +3516,7 @@
     }
     function switchTab(tab) {
       if (['zones', 'card', 'status', 'manage'].indexOf(tab) < 0) tab = 'zones';
+      if (cloudPub()) tab = 'card';
       state.tab = tab; sset('jwt_tab', tab);
       ['zones', 'card', 'status', 'manage'].forEach(function (t) {
         const v = $('view-' + t);
@@ -3150,11 +3617,16 @@
         if (e.key === 'Enter') { e.preventDefault(); $('entryNumber').focus(); }
       });
       $('entryRecent').addEventListener('click', function (e) {
+        const bc = e.target.closest('[data-entry-no]');
+        if (bc) { openRecentCloudZone(bc.dataset.entryNo); return; }
         const b = e.target.closest('[data-entry-zone]'); if (!b) return;
         openRecentEntryZone(b.dataset.entryZone);
       });
       $('entryDefaultToggle').addEventListener('click', toggleEntryDefault);
-      $('entryAdminBtn').addEventListener('click', function () { leaveEntry(state.tab || 'zones'); });
+      $('entryAdminBtn').addEventListener('click', function () {
+        if (cloudActive()) { openAdminSheet(); return; }
+        leaveEntry(state.tab || 'zones');
+      });
       $('entryEmptyAdmin').addEventListener('click', function () {
         leaveEntry('manage');
         setTimeout(function () {
@@ -3261,6 +3733,19 @@
         if (bt) bt.textContent = '자료를 불러오지 못했어요. 잠시 후 화면을 다시 열어 주세요.';
         return;
       }
+      if (VStore.mode() === 'cloud') {
+        state.currentPublisher = sget(CURRENT_PUB_KEY, '') || '';
+        bindStatic();
+        if (typeof window !== 'undefined' && window.addEventListener) {
+          window.addEventListener('hashchange', function () {
+            try { if (!state.entryOpen && urlWantsEntry('', location.hash)) enterEntry(false); } catch (e) {}
+          });
+        }
+        const bootElC = $('boot'); if (bootElC) bootElC.hidden = true;
+        registerSW();
+        enterEntry(false);
+        return;
+      }
       ensureSeeded();
       state.tab = 'zones';
       const savedZone = sget('jwt_zone', '') || null;
@@ -3284,6 +3769,9 @@
         switchTab(state.tab);
       }
       const bootEl = $('boot'); if (bootEl) bootEl.hidden = true;
+      registerSW();
+    }
+    function registerSW() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         window.addEventListener('load', function () {
           try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
