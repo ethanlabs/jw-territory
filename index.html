@@ -1568,8 +1568,6 @@
         map.get(key).units.push(u);
       });
       const arr = Array.from(map.values());
-      arr.forEach(function (b) { b.units.sort(function (a, c) { return naturalCompare(a.detail, c.detail) || naturalCompare(a.id, c.id); }); });
-      arr.sort(function (a, c) { return naturalCompare(a.road + ' ' + a.num + ' ' + a.building, c.road + ' ' + c.num + ' ' + c.building); });
       return arr;
     }
     function setUnitState(zone, unitId, s, opts) {
