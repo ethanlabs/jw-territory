@@ -232,6 +232,15 @@
     .segbtn { min-height: 44px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--quiet); padding: 0 2px; }
     .segbtn.active { background: var(--key); color: var(--on-key); }
     .unit-detail .input { background: var(--card); }
+    .unit-edit { display: flex; gap: 8px; align-items: center; }
+    .unit-edit .input { flex: 1; min-width: 0; }
+    .unit-del-row { display: flex; justify-content: flex-end; }
+    .unit-del-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .unit-del-confirm span { flex: 1; min-width: 84px; font-size: 13px; font-weight: 700; color: var(--red); }
+    .bld-foot { display: flex; justify-content: center; padding: 2px 0 6px; }
+    .add-unit-btn { color: var(--accent); font-size: 13.5px; }
+    .add-unit-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 10px; }
+    .add-unit-actions { justify-content: flex-end; }
     .card-actions { position: sticky; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 6px); z-index: 10; display: flex; gap: 8px; background: var(--ground); padding: 10px 0 4px; margin-top: 2px; }
 
     /* status view */
@@ -1243,6 +1252,74 @@
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
+    function cloudPubResultError(res) {
+      const e = res && res.error;
+      if (e === 'unknown_publisher') return '전도인 이름이 명단에 없어 저장하지 못했어요';
+      if (e === 'zone_not_found') return '구역을 찾을 수 없어요';
+      if (e === 'unit_not_found') return '호수를 찾을 수 없어요. 새로고침 후 다시 시도해 주세요';
+      if (e === 'bad_detail') return '호수명을 입력해 주세요';
+      return '저장하지 못했어요. 잠시 후 다시 시도해 주세요';
+    }
+    function cloudPubChained(name, args) {
+      const p = cloud.chain.then(function () { return cloudRpc(name, args); });
+      cloud.chain = p.catch(function () {});
+      return p;
+    }
+    async function cloudPubAddUnit(zone, b, detail, memo) {
+      try {
+        await cloudPubFlush();
+        const list = (zone.units || []).filter(function (u) { return bkey(u) === b.key; });
+        const last = list.length ? list[list.length - 1] : null;
+        const res = await cloudPubChained('pub_add_unit', {
+          p_publisher: cloud.publisher, p_zone_no: zone.number, p_road: b.road, p_num: b.num, p_building: b.building,
+          p_detail: detail, p_memo: memo || '', p_banned: false, p_after_unit_id: last ? last.id : null
+        });
+        if (!res || res.ok !== true) { toast(cloudPubResultError(res)); return false; }
+        state.addUnitKey = null;
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast('호수를 추가했어요');
+        return true;
+      } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
+    async function cloudPubUpdateUnit(zone, unitId, detail, memo) {
+      const u0 = (zone.units || []).find(function (x) { return x.id === unitId; });
+      const prev = u0 ? { detail: u0.detail, memo: u0.memo } : null;
+      const rollback = function () {
+        if (!prev) return;
+        const z2 = loadZone(zone.id); if (!z2) return;
+        const u2 = (z2.units || []).find(function (x) { return x.id === unitId; });
+        if (!u2) return;
+        u2.detail = prev.detail; u2.memo = prev.memo;
+        saveZone(z2);
+        renderCard();
+      };
+      try {
+        await cloudPubFlush();
+        const res = await cloudPubChained('pub_update_unit_detail', {
+          p_publisher: cloud.publisher, p_zone_no: zone.number, p_unit_id: unitId, p_detail: detail, p_memo: memo
+        });
+        if (!res || res.ok !== true) { rollback(); toast(cloudPubResultError(res)); return false; }
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast('호수 정보를 저장했어요');
+        return true;
+      } catch (e) { rollback(); toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
+    async function cloudPubDeleteUnit(zone, unitId) {
+      try {
+        await cloudPubFlush();
+        const res = await cloudPubChained('pub_delete_unit', {
+          p_publisher: cloud.publisher, p_zone_no: zone.number, p_unit_id: unitId
+        });
+        if (!res || res.ok !== true) { toast(cloudPubResultError(res)); return false; }
+        state.confirmDeleteUnits.delete(unitId); state.expandedUnits.delete(unitId);
+        cloudApplyZone(normalizeZone(res.zone, res.zone.id));
+        renderCard(); renderSampleBanner();
+        toast('호수를 삭제했어요');
+        return true;
+      } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
+    }
     function cloudAdminSaveZone(z) {
       if (!cloudAdmin() || !z || !z.id) return;
       clearTimeout(cloud.adminZones[z.id]);
@@ -1537,17 +1614,13 @@
 
     function bkey(u) { return str(u.road) + '|' + str(u.num) + '|' + str(u.building); }
     function effState(u, zone) {
+      // 건물 완료(doneBuildings)와 무관하게 각 세대의 실제 상태만 돌려준다.
       if (u.banned || u.state === 3) return 3;
-      if (u.state === 1 || u.state === 2) return u.state;
-      const db = zone.doneBuildings || {};
-      return db[bkey(u)] ? 1 : 0;
+      return (u.state === 1 || u.state === 2) ? u.state : 0;
     }
     function materializeBuilding(zone, key) {
-      zone.doneBuildings = zone.doneBuildings || {};
-      if (!zone.doneBuildings[key]) return;
-      (zone.units || []).forEach(function (u) {
-        if (bkey(u) === key && !u.banned && (!u.state || u.state === 0)) u.state = 1;
-      });
+      // 이전 호환용: 건물 완료 표시만 지우고 세대 상태는 바꾸지 않는다.
+      if (!zone.doneBuildings || !zone.doneBuildings[key]) return;
       delete zone.doneBuildings[key];
     }
     function zoneStats(zone) {
@@ -1575,13 +1648,6 @@
       const u = (zone.units || []).find(function (x) { return x.id === unitId; });
       if (!u) return null;
       s = parseInt(s, 10); if (!(s >= 0 && s <= 3)) s = 0;
-      const key = bkey(u);
-      if (opts.materialize !== false && zone.doneBuildings && zone.doneBuildings[key]) {
-        materializeBuilding(zone, key);
-        u.state = (u.state === 0 && !u.banned) ? 1 : u.state;
-        u.banned = (u.state === 3);
-        // 돌아온 상태가 "건물 완료"에 의해 생긴 만남(1)이면 그대로 두고, 새 상태로 덮어쓴다
-      }
       u.state = s; u.banned = (s === 3);
       const date = opts.date || todayStr();
       if (s === 1 || s === 2) u.lastVisit = date;
@@ -1601,18 +1667,48 @@
       zone.doneBuildings = zone.doneBuildings || {};
       const b = groupBuildings(zone).find(function (x) { return x.key === key; });
       if (!b) return false;
-      const isDone = !!zone.doneBuildings[key] || (b.units.length > 0 && b.units.every(function (u) { return effState(u, zone) !== 0; }) && b.units.some(function (u) { return effState(u, zone) !== 3; }));
-      if (isDone) {
-        b.units.forEach(function (u) { if (!u.banned) { u.state = 0; u.lastVisit = ''; } });
+      if (zone.doneBuildings[key]) {
+        // 건물 완료 표시만 해제한다. 세대 상태(미방문/만남/부재/방문금지)는 그대로 둔다.
         delete zone.doneBuildings[key];
         saveZone(zone);
         return false;
       }
+      // 건물 완료는 뱃지만 표시한다. 각 세대의 상태는 그대로 유지된다.
       zone.doneBuildings[key] = true;
       zone.lastVisit = (opts && opts.date) || todayStr();
       saveZone(zone);
       return true;
     }
+    function addUnitToBuilding(zone, b, detail, memo) {
+      detail = str(detail).trim(); memo = str(memo).trim();
+      if (!detail) return null;
+      const units = zone.units || (zone.units = []);
+      const nu = normalizeUnit({ id: uid('u'), road: b.road, num: b.num, building: b.building, detail: left40(detail), memo: memo.slice(0, 200), state: 0, banned: false, lastVisit: '' });
+      let idx = -1;
+      for (let i = 0; i < units.length; i++) { if (bkey(units[i]) === b.key) idx = i; }
+      if (idx >= 0) units.splice(idx + 1, 0, nu); else units.push(nu);
+      saveZone(zone);
+      return nu;
+    }
+    function updateUnitDetailLocal(zone, unitId, detail, memo) {
+      detail = str(detail).trim();
+      if (!detail) return null;
+      const u = (zone.units || []).find(function (x) { return x.id === unitId; });
+      if (!u) return null;
+      u.detail = left40(detail);
+      if (memo !== null && memo !== undefined) u.memo = str(memo).trim().slice(0, 200);
+      saveZone(zone);
+      return u;
+    }
+    function deleteUnitLocal(zone, unitId) {
+      const units = zone.units || [];
+      const i = units.findIndex(function (x) { return x.id === unitId; });
+      if (i < 0) return false;
+      units.splice(i, 1);
+      saveZone(zone);
+      return true;
+    }
+    function left40(s) { return String(s == null ? '' : s).slice(0, 40); }
 
     /* ============================================================
        S-13 : 완료 / 되돌림 / 새 회차 / 배정
@@ -2138,6 +2234,8 @@
       editorDraft: null,
       editorDirty: false,
       expandedUnits: new Set(),
+      addUnitKey: null,
+      confirmDeleteUnits: new Set(),
       csvPreview: null,
       encEnvelope: null,
       encFileName: '',
@@ -2321,6 +2419,16 @@
           ? '<div class="unit-detail">' +
               '<div class="seg">' + seg + '</div>' +
               '<input class="input memo-input" type="text" data-uf="memo" data-uid="' + esc(u.id) + '" value="' + esc(u.memo || '') + '" placeholder="메모 (예: 저녁 7시 이후가 좋아요)" maxlength="200" autocomplete="off">' +
+              '<div class="unit-edit">' +
+                '<input class="input unit-detail-input" type="text" data-uf="detail" data-uid="' + esc(u.id) + '" value="' + esc(u.detail || '') + '" placeholder="호수 (예: 101호)" maxlength="40" autocomplete="off" aria-label="호수 수정">' +
+                '<button type="button" class="btn-key sm" data-act="save-unit" data-uid="' + esc(u.id) + '">저장</button>' +
+              '</div>' +
+              (state.confirmDeleteUnits.has(u.id)
+                ? '<div class="unit-del-confirm"><span>정말 삭제할까요?</span>' +
+                    '<button type="button" class="btn-soft sm" data-act="delete-unit-cancel" data-uid="' + esc(u.id) + '">취소</button>' +
+                    '<button type="button" class="btn-danger-solid sm" data-act="delete-unit-confirm" data-uid="' + esc(u.id) + '">정말 삭제</button>' +
+                  '</div>'
+                : '<div class="unit-del-row"><button type="button" class="btn-danger sm" data-act="delete-unit" data-uid="' + esc(u.id) + '">호수 삭제</button></div>') +
             '</div>'
           : '') +
       '</div>';
@@ -2328,8 +2436,7 @@
     function buildingHtml(zone, b) {
       const flags = zone.doneBuildings || {};
       const effs = b.units.map(function (u) { return effState(u, zone); });
-      const allDone = b.units.length > 0 && effs.every(function (s) { return s !== 0; }) && effs.some(function (s) { return s !== 3; });
-      const bDone = !!flags[b.key] || allDone;
+      const bDone = !!flags[b.key];
       const met = effs.filter(function (s) { return s === 1; }).length;
       const addr = [b.road, b.num].filter(Boolean).join(' ') || b.building || '주소 없음';
       const sub = [b.building, b.units.length + '세대', '만남 ' + met].filter(Boolean).join(' · ');
@@ -2344,6 +2451,16 @@
           '</button>' +
         '</div>' +
         '<div class="units">' + b.units.map(function (u) { return unitRowHtml(zone, u); }).join('') + '</div>' +
+        (state.addUnitKey === b.key
+          ? '<div class="add-unit-form">' +
+              '<input class="input" type="text" data-au="detail" placeholder="호수 (예: 101호)" maxlength="40" autocomplete="off" aria-label="추가할 호수">' +
+              '<input class="input" type="text" data-au="memo" placeholder="메모 (선택)" maxlength="200" autocomplete="off" aria-label="추가할 호수 메모">' +
+              '<div class="row add-unit-actions">' +
+                '<button type="button" class="btn-soft sm grow" data-act="add-unit-cancel">취소</button>' +
+                '<button type="button" class="btn-key sm grow" data-act="add-unit-save" data-key="' + esc(b.key) + '">추가</button>' +
+              '</div>' +
+            '</div>'
+          : '<div class="bld-foot"><button type="button" class="linkbtn add-unit-btn" data-act="add-unit-open" data-key="' + esc(b.key) + '">+ 호수 추가</button></div>') +
       '</div>';
     }
     function renderCard() {
@@ -3013,6 +3130,59 @@
         renderCard();
         return;
       }
+      if (act === 'add-unit-open') {
+        state.addUnitKey = el.dataset.key;
+        renderCard();
+        setTimeout(function () {
+          const inp = document.querySelector('#cardBuildings [data-au="detail"]');
+          if (inp && inp.focus) { try { inp.focus(); } catch (err) {} }
+        }, 40);
+        return;
+      }
+      if (act === 'add-unit-cancel') { state.addUnitKey = null; renderCard(); return; }
+      if (act === 'add-unit-save') {
+        const card = el.closest('.bld');
+        const dEl = card && card.querySelector('[data-au="detail"]');
+        const mEl = card && card.querySelector('[data-au="memo"]');
+        const detail = dEl ? dEl.value.trim() : '';
+        const memo = mEl ? mEl.value.trim() : '';
+        if (!detail) { toast('호수명을 입력해 주세요'); if (dEl) { try { dEl.focus(); } catch (err) {} } return; }
+        const b = groupBuildings(zone).find(function (x) { return x.key === el.dataset.key; });
+        if (!b) return;
+        if (cloudPub()) { cloudPubAddUnit(zone, b, detail, memo); return; }
+        const nu = addUnitToBuilding(zone, b, detail, memo);
+        if (!nu) { toast('호수를 추가하지 못했어요'); return; }
+        state.addUnitKey = null;
+        renderCard(); renderSampleBanner();
+        toast('호수를 추가했어요');
+        return;
+      }
+      if (act === 'save-unit') {
+        const uid = el.dataset.uid;
+        const box = el.closest('.unit-detail');
+        const dEl = box && box.querySelector('[data-uf="detail"]');
+        const mEl = box && box.querySelector('[data-uf="memo"]');
+        const detail = dEl ? dEl.value.trim() : '';
+        const memo = mEl ? mEl.value : '';
+        if (!detail) { toast('호수명을 입력해 주세요'); if (dEl) { try { dEl.focus(); } catch (err) {} } return; }
+        if (cloudPub()) { cloudPubUpdateUnit(zone, uid, detail, memo); return; }
+        const u = updateUnitDetailLocal(zone, uid, detail, memo);
+        if (!u) { toast('호수를 찾을 수 없어요'); return; }
+        renderCard(); renderSampleBanner();
+        toast('호수 정보를 저장했어요');
+        return;
+      }
+      if (act === 'delete-unit') { state.confirmDeleteUnits.add(el.dataset.uid); renderCard(); return; }
+      if (act === 'delete-unit-cancel') { state.confirmDeleteUnits.delete(el.dataset.uid); renderCard(); return; }
+      if (act === 'delete-unit-confirm') {
+        const uid = el.dataset.uid;
+        if (cloudPub()) { cloudPubDeleteUnit(zone, uid); return; }
+        if (!deleteUnitLocal(zone, uid)) { toast('호수를 찾을 수 없어요'); return; }
+        state.confirmDeleteUnits.delete(uid); state.expandedUnits.delete(uid);
+        renderCard(); renderSampleBanner();
+        toast('호수를 삭제했어요');
+        return;
+      }
       if (act === 'done-zone') { openCompleteSheet(zone); return; }
       if (act === 'undo-zone') {
         if (cloudPub()) { cloudPubReopen(zone); return; }
@@ -3449,7 +3619,7 @@
       openSheet(
         '<h2 class="sheet-title">관리자 인증</h2>' +
         '<div class="sheet-body">' +
-          '<p class="hint">관리자 인증번호를 입력하면 구역·현황(S-13)·전도인·방문내역을 서버에서 불러와 관리할 수 있어요.</p>' +
+          '<p class="hint">기존 전자구역카드 관리자 인증번호(암호화 백업 비밀번호 아님)를 입력하면 구역·현황(S-13)·전도인·방문내역을 서버에서 불러와 관리할 수 있어요.</p>' +
           '<label class="field-label" for="adminCodeInput">관리자 인증번호</label>' +
           '<input id="adminCodeInput" class="input" type="password" autocomplete="off" inputmode="text">' +
           '<div id="adminCodeErr" class="notice bad" hidden></div>' +
@@ -3461,7 +3631,7 @@
       );
       $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
       $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', function () {
-        const code = $('adminCodeInput').value;
+        const code = $('adminCodeInput').value.trim();
         const err = $('adminCodeErr');
         const showErr = function (m) {
           if (!m) { err.hidden = true; err.innerHTML = ''; return; }
@@ -3470,6 +3640,14 @@
         };
         if (!code) { showErr('관리자 인증번호를 입력해 주세요.'); return; }
         cloudAdminLogin(code, showErr);
+      });
+      const adminInput = $('adminCodeInput');
+      if (adminInput) adminInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const btn = $('sheet').querySelector('[data-sheet="confirm"]');
+          if (btn) btn.click();
+        }
       });
       setTimeout(function () { const el = $('adminCodeInput'); if (el) el.focus(); }, 60);
     }
@@ -3484,6 +3662,7 @@
       applyEntryName();
       state.selectedZoneId = zone.id; sset('jwt_zone', zone.id);
       state.expandedUnits.clear();
+      state.addUnitKey = null; state.confirmDeleteUnits.clear();
       rememberRecent(zone.id);
       leaveEntry('card');
     }
@@ -3557,6 +3736,7 @@
         const c = e.target.closest('[data-zone]'); if (!c) return;
         state.selectedZoneId = c.dataset.zone; sset('jwt_zone', state.selectedZoneId);
         state.expandedUnits.clear();
+        state.addUnitKey = null; state.confirmDeleteUnits.clear();
         rememberRecent(state.selectedZoneId);
         switchTab('card');
       });
@@ -3566,8 +3746,24 @@
         if (e.target && e.target.id === 'cardZoneSel') {
           state.selectedZoneId = e.target.value; sset('jwt_zone', state.selectedZoneId);
           state.expandedUnits.clear();
+          state.addUnitKey = null; state.confirmDeleteUnits.clear();
           rememberRecent(state.selectedZoneId);
           renderCard();
+        }
+      });
+      $('view-card').addEventListener('keydown', function (e) {
+        if (!e || e.key !== 'Enter') return;
+        const t = e.target;
+        if (!t || !t.dataset) return;
+        if (t.dataset.uf === 'detail' && t.dataset.uid) {
+          e.preventDefault();
+          const btn = t.parentNode && t.parentNode.querySelector('[data-act="save-unit"]');
+          if (btn) btn.click();
+        } else if (t.dataset.au) {
+          e.preventDefault();
+          const card = t.closest('.bld');
+          const btn = card && card.querySelector('[data-act="add-unit-save"]');
+          if (btn) btn.click();
         }
       });
       $('view-card').addEventListener('input', function (e) {
@@ -3786,6 +3982,7 @@
       parseBool: parseBool, naturalCompare: naturalCompare, bkey: bkey, effState: effState, zoneStats: zoneStats,
       groupBuildings: groupBuildings, cycleUnit: cycleUnit, setUnitState: setUnitState, toggleBuilding: toggleBuilding,
       materializeBuilding: materializeBuilding, completeZone: completeZone, reopenZone: reopenZone, startNewRound: startNewRound,
+      addUnitToBuilding: addUnitToBuilding, updateUnitDetailLocal: updateUnitDetailLocal, deleteUnitLocal: deleteUnitLocal,
       roundSummary: roundSummary, computeStats: computeStats, filterZones: filterZones, sortZones: sortZones,
       buildBackup: buildBackup, validateBackup: validateBackup, restoreBackup: restoreBackup,
       seedSample: seedSample, clearSamples: clearSamples, buildSampleZone: buildSampleZone, hasSample: hasSample,
