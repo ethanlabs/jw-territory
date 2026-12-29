@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>jw-territory setup helper (temporary)</title>
+<script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
+</head>
+<body>
+<p>임시 설정 도우미 (사용 후 삭제됨)</p>
+<input id="code" type="password" autocomplete="off" aria-label="code input" style="width:320px;height:32px;font-size:18px">
+<pre id="hash"></pre>
+<pre id="verify"></pre>
+<script>
+(function () {
+  var codeEl = document.getElementById('code');
+  var hashEl = document.getElementById('hash');
+  var verifyEl = document.getElementById('verify');
+  codeEl.addEventListener('input', function () {
+    verifyEl.textContent = '';
+    var v = codeEl.value;
+    if (!v) { hashEl.textContent = ''; return; }
+    if (typeof bcrypt === 'undefined') { hashEl.textContent = 'bcrypt_not_loaded'; return; }
+    try {
+      var h = bcrypt.hashSync(v, bcrypt.genSaltSync(10));
+      h = h.replace(/^\$2[abxy]\$/, '$2a$');
+      hashEl.textContent = h;
+      verifyEl.textContent = (bcrypt.compareSync(v, h) ? 'self_check_ok' : 'self_check_fail');
+    } catch (e) { hashEl.textContent = 'ERR ' + e; }
+  });
+})();
+</script>
+</body>
+</html>
