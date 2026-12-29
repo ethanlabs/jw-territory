@@ -16,18 +16,23 @@
   var codeEl = document.getElementById('code');
   var hashEl = document.getElementById('hash');
   var verifyEl = document.getElementById('verify');
-  codeEl.addEventListener('input', function () {
+  function B() { return (window.dcodeIO && window.dcodeIO.bcrypt) || window.bcrypt; }
+  function compute() {
     verifyEl.textContent = '';
     var v = codeEl.value;
     if (!v) { hashEl.textContent = ''; return; }
-    if (typeof bcrypt === 'undefined') { hashEl.textContent = 'bcrypt_not_loaded'; return; }
+    var bc = B();
+    if (!bc) { hashEl.textContent = 'bcrypt_not_loaded'; return; }
     try {
-      var h = bcrypt.hashSync(v, bcrypt.genSaltSync(10));
+      var h = bc.hashSync(v, bc.genSaltSync(10));
       h = h.replace(/^\$2[abxy]\$/, '$2a$');
       hashEl.textContent = h;
-      verifyEl.textContent = (bcrypt.compareSync(v, h) ? 'self_check_ok' : 'self_check_fail');
+      verifyEl.textContent = (bc.compareSync(v, h) ? 'self_check_ok' : 'self_check_fail');
     } catch (e) { hashEl.textContent = 'ERR ' + e; }
-  });
+  }
+  codeEl.addEventListener('input', compute);
+  window.addEventListener('load', compute);
+  setTimeout(compute, 500);
 })();
 </script>
 </body>
