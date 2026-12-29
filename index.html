@@ -197,6 +197,7 @@
     .chead-links { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
     .maplink { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
     .maplink .glyph { width: 18px; height: 18px; }
+    .maplink.naver { font-size: 12.5px; font-weight: 700; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
     .donebox { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--green-soft); border-radius: 14px; padding: 8px 10px 8px 12px; }
     .donebox > .glyph { color: var(--green); width: 22px; height: 22px; }
     .donebox-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 12.5px; color: var(--quiet); }
@@ -245,15 +246,21 @@
 
     /* status view */
     .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .tiles.tiles-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tiles.tiles-3 .tile { padding: 12px 11px 11px; }
+    .tiles.tiles-3 .tile-label { font-size: 11.5px; }
+    .tiles.tiles-3 .tile-val { font-size: 24px; margin-top: 4px; }
+    .tiles.tiles-3 .tile-sub { font-size: 11px; margin-top: 3px; }
     .tile { background: var(--card); border-radius: var(--r-card); padding: 14px 14px 13px; min-width: 0; }
     .tile-label { font-size: 12.5px; color: var(--quiet); font-weight: 600; }
     .tile-val { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-top: 6px; }
     .tile-val small { font-size: 60%; font-weight: 700; color: var(--quiet); margin-left: 2px; }
     .tile-sub { font-size: 12px; color: var(--quiet); margin-top: 5px; line-height: 1.4; }
-    .round-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; min-height: 44px; }
-    .round-name { font-size: 14.5px; font-weight: 800; min-width: 48px; flex: 0 0 auto; }
+    .round-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; min-height: 44px; }
+    .round-name { font-size: 14.5px; font-weight: 800; min-width: 44px; flex: 0 0 auto; }
     .round-mid { flex: 1; min-width: 30px; }
-    .round-count { font-size: 13px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+    .round-detail { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+    .round-pct { font-size: 13px; font-weight: 800; white-space: nowrap; flex: 0 0 auto; min-width: 32px; text-align: right; }
     .tablewrap { overflow-x: auto; min-width: 0; -webkit-overflow-scrolling: touch; }
     .rtable { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
     .rtable th { text-align: left; font-size: 12px; font-weight: 700; color: var(--quiet); padding: 8px 8px 8px 0; white-space: nowrap; }
@@ -309,6 +316,28 @@
     .confirm-box b { font-size: 14.5px; color: var(--red); }
     .confirm-box p { font-size: 13px; color: var(--text); margin: 4px 0 10px; line-height: 1.5; }
 
+    /* publishers view */
+    .pubsort { flex: 0 0 124px; }
+    .pubsort .select { padding-left: 12px; padding-right: 30px; font-size: 14px; }
+    .pubsort .selico { right: 8px; }
+    .pub-add-card { padding: 12px 14px; }
+    .pub-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+    .pub-list > * { min-width: 0; }
+    .pub-item { background: var(--card); border-radius: var(--r-card); padding: 12px 12px 10px 16px; }
+    .pub-row-main { display: block; width: 100%; min-height: 0; padding: 0; text-align: left; color: var(--text); }
+    .pub-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pub-name { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
+    .pub-count { font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .pub-meta { display: block; margin-top: 4px; font-size: 12.5px; color: var(--quiet); line-height: 1.4; }
+    .pub-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+    .pub-foot .btn-soft { min-height: 44px; padding: 0 12px; font-size: 12.5px; }
+    .pub-foot .btn-soft.pdel { color: var(--red); background: var(--red-soft); }
+    .pub-visits { margin-top: 4px; }
+    .pub-visit { display: flex; align-items: center; gap: 8px; padding: 8px 0; box-shadow: inset 0 -1px 0 var(--fill); font-size: 13px; }
+    .pub-visit:last-child { box-shadow: none; }
+    .pub-visit .pv-date { font-weight: 700; min-width: 84px; white-space: nowrap; }
+    .pub-visit .pv-zone { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
     /* tabbar */
     .tabbar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--card);
@@ -318,9 +347,9 @@
     @supports (background: color-mix(in srgb, red, blue)) {
       .tabbar { background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
     }
-    .tabbar-inner { width: 100%; max-width: 960px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-    .tab-btn { min-height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; font-weight: 600; color: var(--quiet); background: transparent; padding: 4px 0; }
-    .tab-btn .glyph { width: 22px; height: 22px; }
+    .tabbar-inner { width: 100%; max-width: 960px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .tab-btn { min-height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--quiet); background: transparent; padding: 4px 1px; white-space: nowrap; min-width: 0; }
+    .tab-btn .glyph { width: 21px; height: 21px; }
     .tab-btn.active { color: var(--text); background: var(--fill); font-weight: 800; }
 
     /* toast */
@@ -437,6 +466,7 @@
     <symbol id="glyph-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
     <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></symbol>
     <symbol id="glyph-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></symbol>
+    <symbol id="glyph-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.6c2.5.1 4.3 1.7 5 4.4"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -499,6 +529,32 @@
         <div class="chipscroll" id="memoChips" aria-label="메모 필터"></div>
         <div id="memoList"></div>
       </div>
+    </section>
+
+    <!-- 전도인 -->
+    <section id="view-publishers" class="view" hidden>
+      <div id="pubTiles" class="tiles tiles-3"></div>
+      <div class="toolrow">
+        <div class="searchbox">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          <input id="pubSearchInput" type="search" placeholder="전도인 이름 검색" autocomplete="off" aria-label="전도인 검색">
+        </div>
+        <div class="selwrap pubsort">
+          <select id="pubSortSel" class="select" aria-label="전도인 정렬">
+            <option value="이름순">이름순</option>
+            <option value="최근 방문순">최근 방문순</option>
+            <option value="방문 많은 순">방문 많은 순</option>
+          </select>
+          <svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+        </div>
+      </div>
+      <div class="card pub-add-card">
+        <div class="row">
+          <input id="pubPageInput" class="input" type="text" placeholder="전도인 추가 (이름)" maxlength="30" autocomplete="off">
+          <button type="button" id="pubPageAddBtn" class="btn-soft">추가</button>
+        </div>
+      </div>
+      <div id="pubCards" class="pub-list"></div>
     </section>
 
     <!-- 관리 -->
@@ -581,6 +637,7 @@
           <button type="button" id="pubAddBtn" class="btn-soft">추가</button>
         </div>
         <div id="pubList" class="chips" style="margin-top:10px"></div>
+        <button type="button" id="openPublishersPageBtn" class="btn-soft block" style="margin-top:10px">전도인 관리 페이지 열기</button>
       </div>
 
       <div class="card">
@@ -673,7 +730,8 @@
     <div class="tabbar-inner">
       <button type="button" class="tab-btn" data-tab="zones" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-list"></use></svg>구역</button>
       <button type="button" class="tab-btn" data-tab="card" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>카드</button>
-      <button type="button" class="tab-btn" data-tab="status" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-chart-bar"></use></svg>현황(S-13)</button>
+      <button type="button" class="tab-btn" data-tab="status" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-chart-bar"></use></svg>현황</button>
+      <button type="button" class="tab-btn" data-tab="publishers" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-users"></use></svg>전도인</button>
       <button type="button" class="tab-btn" data-tab="manage" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>관리</button>
     </div>
   </nav>
@@ -1843,14 +1901,59 @@
       }
       return arr;
     }
-    function roundSummary(zones) {
-      let maxR = 1;
-      (zones || []).forEach(function (z) { if ((z.round || 1) > maxR) maxR = z.round || 1; });
+    function roundSummary(zones, records) {
+      zones = zones || []; records = records || [];
+      const totalZones = zones.length;
+      let maxZoneRound = 1;
+      zones.forEach(function (z) { if ((z.round || 1) > maxZoneRound) maxZoneRound = z.round || 1; });
+      if (!records.length) {
+        // 완전히 빈/신규 오프라인 모드: 기존 zones 기반 폴백
+        const out = [];
+        for (let r = 1; r <= maxZoneRound; r++) {
+          const total = zones.filter(function (z) { return (z.round || 1) >= r; }).length;
+          const done = zones.filter(function (z) { return (z.completedRound || 0) >= r; }).length;
+          out.push({ round: r, total: total, done: done, uniqueZones: done, pct: total ? Math.round(done * 100 / total) : 0, hobyul: 0, abs1: 0, abs2: 0, comps: 0, fallback: true });
+        }
+        return out;
+      }
+      const isVisit = function (r) { return r.type === '호별' || r.type === '부재1' || r.type === '부재2'; };
+      const isDoneRec = function (r) { return r.type === '완료' && !r.undone; };
+      const zoneKey = function (r) {
+        const num = str(r.zoneNumber).trim();
+        if (num) return 'n:' + num;
+        const id = str(r.zoneId).trim();
+        return id ? 'i:' + id : '';
+      };
+      const byRound = {};
+      let maxR = maxZoneRound;
+      records.forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        const rd = parseInt(r.round, 10);
+        if (!(rd >= 1)) return;
+        const visit = isVisit(r);
+        const done = isDoneRec(r);
+        if (!visit && !done) return;
+        const key = zoneKey(r);
+        if (!key) return;
+        const b = byRound[rd] || (byRound[rd] = { zones: {}, hobyul: {}, abs1: {}, abs2: {}, comps: {} });
+        if (rd > maxR) maxR = rd;
+        b.zones[key] = 1;
+        if (done) b.comps[key] = 1;
+        if (r.type === '호별') b.hobyul[key] = 1;
+        else if (r.type === '부재1') b.abs1[key] = 1;
+        else if (r.type === '부재2') b.abs2[key] = 1;
+      });
+      const cnt = function (o) { return Object.keys(o).length; };
       const out = [];
-      for (let r = 1; r <= maxR; r++) {
-        const total = (zones || []).filter(function (z) { return (z.round || 1) >= r; }).length;
-        const done = (zones || []).filter(function (z) { return (z.completedRound || 0) >= r; }).length;
-        out.push({ round: r, total: total, done: done, pct: total ? Math.round(done * 100 / total) : 0 });
+      for (let rd = 1; rd <= maxR; rd++) {
+        const b = byRound[rd] || { zones: {}, hobyul: {}, abs1: {}, abs2: {}, comps: {} };
+        const unique = cnt(b.zones);
+        out.push({
+          round: rd, total: totalZones, done: unique, uniqueZones: unique,
+          pct: totalZones ? Math.round(unique * 100 / totalZones) : 0,
+          hobyul: cnt(b.hobyul), abs1: cnt(b.abs1), abs2: cnt(b.abs2), comps: cnt(b.comps),
+          fallback: false
+        });
       }
       return out;
     }
@@ -1865,8 +1968,18 @@
       const comps1y = records.filter(function (r) { return r.type === '완료' && !r.undone && recDate(r) >= cut1y; });
       // 전자구역카드 원본 사이트의 방문내역(호별/부재1/부재2) 기록
       const isVisitRec = function (r) { return r.type === '호별' || r.type === '부재1' || r.type === '부재2'; };
+      const hasVisitRecs = records.some(isVisitRec);
       const visits6 = records.filter(function (r) { return isVisitRec(r) && recDate(r) >= cut6; });
       const visits1y = records.filter(function (r) { return isVisitRec(r) && recDate(r) >= cut1y; });
+      const recZoneKey = function (r) {
+        const num = str(r.zoneNumber).trim();
+        if (num) return 'n:' + num;
+        const id = str(r.zoneId).trim();
+        return id ? 'i:' + id : '';
+      };
+      const seen6 = {};
+      visits6.forEach(function (r) { const k = recZoneKey(r); if (k) seen6[k] = 1; });
+      const uniqueZones6m = Object.keys(seen6).length;
       const absentVisits1y = visits1y.filter(function (r) { return r.type === '부재1' || r.type === '부재2'; }).length;
       let totalUnits = 0, banned = 0, memoUnits = 0;
       zones.forEach(function (z) {
@@ -1878,12 +1991,16 @@
       const doneZones = zones.filter(function (z) { return z.status === '완료'; }).length;
       const visit6mCount = visits6.length;
       const useVisitStats = visits1y.length > 0;
+      const rate6m = hasVisitRecs
+        ? (totalZones ? Math.min(100, Math.round(uniqueZones6m * 100 / totalZones)) : 0)
+        : (totalZones ? Math.round(comps6.length * 100 / totalZones) : 0);
       return {
-        rate6m: totalZones ? Math.round((comps6.length + visit6mCount) * 100 / totalZones) : 0,
+        rate6m: rate6m,
+        uniqueZones6m: uniqueZones6m,
         comps6: comps6.length, visit6m: visit6mCount, visit1y: visits1y.length, totalZones: totalZones,
         absentRate: useVisitStats ? Math.round(absentVisits1y * 100 / visits1y.length) : (totalUnits ? Math.round(absent1y * 100 / totalUnits) : 0),
         absent1y: useVisitStats ? absentVisits1y : absent1y, absentVisits1y: absentVisits1y, totalUnits: totalUnits,
-        useVisitStats: useVisitStats,
+        useVisitStats: useVisitStats, hasVisitRecs: hasVisitRecs,
         doneZones: doneZones, activeZones: totalZones - doneZones,
         banned: banned, memoUnits: memoUnits
       };
@@ -2241,6 +2358,8 @@
       encFileName: '',
       recordLimit: 100,
       memoLimit: 100,
+      pubSearch: '',
+      pubSort: '이름순',
       entryOpen: false,
       currentPublisher: ''
     };
@@ -2386,15 +2505,45 @@
     }
 
     /* ---------- card view ---------- */
-    function mapUrl(zone) {
-      if (zone && zone.lat != null && zone.lng != null && isFinite(Number(zone.lat)) && isFinite(Number(zone.lng))) {
-        return 'https://map.naver.com/p?c=' + Number(zone.lng) + ',' + Number(zone.lat) + ',17,0,0,0,dh';
-      }
+    function hasMapCoords(zone) {
+      return !!(zone && zone.lat != null && zone.lng != null && str(zone.lat).trim() !== '' && str(zone.lng).trim() !== '' && isFinite(Number(zone.lat)) && isFinite(Number(zone.lng)));
+    }
+    function mapZoneLabel(zone) {
+      zone = zone || {};
+      const num = str(zone.number).trim();
+      const name = str(zone.name).trim();
+      const base = [num ? ('구역 ' + num) : '', name].filter(Boolean).join(' · ') || '구역';
+      return base.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function mapSearchQuery(zone) {
+      zone = zone || {};
       const b = groupBuildings(zone)[0];
       let q = '';
-      if (b) q = [b.road, b.num, b.building].filter(Boolean).join(' ');
-      if (!q) q = [zone.name, zone.number].filter(Boolean).join(' ');
-      return 'https://map.naver.com/p/search/' + encodeURIComponent(q || '지도');
+      if (b) q = [b.road, b.num, b.building].filter(Boolean).join(' ').trim();
+      if (!q) q = [zone.name, zone.number].filter(Boolean).join(' ').trim();
+      return q || '지도';
+    }
+    function naverAddressQuery(zone) {
+      zone = zone || {};
+      const b = groupBuildings(zone)[0];
+      let q = '';
+      if (b) q = [b.road, b.num].filter(Boolean).join(' ').trim();
+      if (!q) q = str(zone.name).trim();
+      return q;
+    }
+    function mapUrl(zone) {
+      if (hasMapCoords(zone)) {
+        return 'https://map.kakao.com/link/map/' + encodeURIComponent(mapZoneLabel(zone)) + ',' + Number(zone.lat) + ',' + Number(zone.lng);
+      }
+      return 'https://map.kakao.com/link/search/' + encodeURIComponent(mapSearchQuery(zone));
+    }
+    function naverMapUrl(zone) {
+      if (hasMapCoords(zone)) {
+        const addrQ = naverAddressQuery(zone);
+        if (addrQ) return 'https://map.naver.com/p/search/' + encodeURIComponent(addrQ);
+        return 'https://m.map.naver.com/map.naver?lat=' + Number(zone.lat) + '&lng=' + Number(zone.lng) + '&pinType=site&pinTitle=' + encodeURIComponent(mapZoneLabel(zone));
+      }
+      return 'https://map.naver.com/p/search/' + encodeURIComponent(mapSearchQuery(zone));
     }
     function unitRowHtml(zone, u) {
       const s = effState(u, zone);
@@ -2513,6 +2662,7 @@
             '</div>' +
             '<div class="chead-links">' +
               '<a class="maplink" href="' + esc(mapUrl(zone)) + '" target="_blank" rel="noopener"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>지도에서 보기</a>' +
+              '<a class="maplink naver" href="' + esc(naverMapUrl(zone)) + '" target="_blank" rel="noopener" aria-label="네이버 지도에서 보기">네이버</a>' +
               (cloudPub() ? '' : '<button type="button" class="linkbtn" data-act="open-editor">구역 편집</button>') +
             '</div>' +
           '</div>' +
@@ -2579,9 +2729,9 @@
       const S = computeStats(zones, records);
       $('statTiles').innerHTML =
         '<div class="tile"><div class="tile-label">최근 6개월 방문율</div><div class="tile-val">' + S.rate6m + '<small>%</small></div>' +
-          '<div class="tile-sub">' + (S.useVisitStats
-            ? '방문 ' + (S.comps6 + S.visit6m) + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 방문하면 100%를 넘을 수 있어요'
-            : '완료 ' + S.comps6 + '회 / 전체 구역 ' + S.totalZones + '개 · 여러 회차 완료하면 100%를 넘을 수 있어요') + '</div></div>' +
+          '<div class="tile-sub">' + (S.hasVisitRecs
+            ? '방문 구역 ' + S.uniqueZones6m + ' / 전체 ' + S.totalZones + ' · 방문 기록 ' + S.visit6m + '회'
+            : '완료 ' + S.comps6 + '회 / 전체 구역 ' + S.totalZones + '개') + '</div></div>' +
         '<div class="tile"><div class="tile-label">1년간 부재율</div><div class="tile-val">' + S.absentRate + '<small>%</small></div>' +
           '<div class="tile-sub">' + (S.useVisitStats
             ? '부재1·2차 방문 ' + S.absentVisits1y + ' / 방문 ' + S.visit1y + '회'
@@ -2591,13 +2741,17 @@
         '<div class="tile"><div class="tile-label">방문금지 세대</div><div class="tile-val">' + S.banned + '<small>세대</small></div>' +
           '<div class="tile-sub">메모가 있는 세대 ' + S.memoUnits + '세대</div></div>';
 
-      const rs = roundSummary(zones).reverse();
+      const rs = roundSummary(zones, records).reverse();
       $('roundSummary').innerHTML = '<h2 class="sec-title mb8">회차별 구역 현황</h2>' + (rs.length && zones.length
         ? rs.map(function (r) {
+            const detail = r.done + ' / ' + r.total + (r.fallback
+              ? ' 완료'
+              : ' (호별 ' + r.hobyul + ' · 부재1 ' + r.abs1 + ' · 부재2 ' + r.abs2 + ')' + (r.comps ? ' · 완료 ' + r.comps : ''));
             return '<div class="round-row">' +
               '<span class="round-name">' + r.round + '회차</span>' +
-              '<div class="round-mid"><div class="bar"><i style="width:' + r.pct + '%"></i></div></div>' +
-              '<span class="round-count">' + r.done + ' / ' + r.total + ' 완료</span>' +
+              '<div class="round-mid"><div class="bar"><i style="width:' + r.pct + '%"></i></div>' +
+                '<div class="round-detail">' + detail + '</div></div>' +
+              '<span class="round-pct">' + r.pct + '%</span>' +
             '</div>';
           }).join('')
         : '<div class="empty">구역이 없어요.</div>');
@@ -2643,6 +2797,226 @@
           }).join('')
         : '<span class="hint">아직 등록된 전도인이 없어요.</span>';
     }
+
+    /* ---------- publishers view ---------- */
+    function parseVisitorNames(v) {
+      if (Array.isArray(v)) {
+        return v.map(function (x) { return str(x).trim(); }).filter(function (x) { return !!x; });
+      }
+      return str(v).split(/[,，;]+/).map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+    }
+    function isPubVisitRecord(r) {
+      if (!r || typeof r !== 'object') return false;
+      if (r.type === '호별' || r.type === '부재1' || r.type === '부재2') return true;
+      return r.type === '완료' && !r.undone;
+    }
+    function recordDateStr(r) { return r ? (r.date || str(r.at).slice(0, 10)) : ''; }
+    function publisherOverview(publishers, records, today) {
+      publishers = (publishers || []).filter(function (x) { return typeof x === 'string' && x.trim(); });
+      records = records || [];
+      today = today || todayStr();
+      const cut6 = ymd(addMonths(parseDateStr(today), -6));
+      const map = {};
+      const items = publishers.map(function (name) {
+        const it = { name: name, count: 0, lastDate: '', lastRound: null, lastType: '', lastZoneNumber: '', active6m: false, visits: [] };
+        map['n:' + name] = it;
+        return it;
+      });
+      let totalVisitRecords = 0;
+      records.forEach(function (r, idx) {
+        if (!isPubVisitRecord(r)) return;
+        totalVisitRecords++;
+        const names = parseVisitorNames(r.visitor);
+        if (!names.length) return;
+        const date = recordDateStr(r);
+        const key = recTime(r);
+        const seen = {};
+        names.forEach(function (nm) {
+          const mk = 'n:' + nm;
+          if (seen[mk]) return;
+          seen[mk] = 1;
+          const it = map[mk];
+          if (!it) return;
+          it.count++;
+          it.visits.push({ date: date, round: r.round, type: r.type, zoneNumber: str(r.zoneNumber).trim(), zoneName: str(r.zoneName), key: key, idx: idx });
+          if (date && date >= cut6) it.active6m = true;
+        });
+      });
+      items.forEach(function (it) {
+        it.visits.sort(function (a, b) { return (b.key - a.key) || (b.idx - a.idx); });
+        if (it.visits.length) {
+          const v0 = it.visits[0];
+          it.lastDate = v0.date; it.lastRound = v0.round; it.lastType = v0.type; it.lastZoneNumber = v0.zoneNumber;
+        }
+      });
+      const active6m = items.filter(function (x) { return x.active6m; }).length;
+      const totalMentions = items.reduce(function (s, x) { return s + x.count; }, 0);
+      return { totalPublishers: items.length, active6m: active6m, totalVisitRecords: totalVisitRecords, totalMentions: totalMentions, items: items };
+    }
+    function sortPublisherItems(items, query, sort) {
+      const q = str(query).trim().toLowerCase();
+      const list = (items || []).filter(function (it) {
+        return !q || String(it.name).toLowerCase().indexOf(q) >= 0;
+      });
+      list.sort(function (a, b) {
+        if (sort === '최근 방문순') {
+          return (b.lastDate || '').localeCompare(a.lastDate || '') || (b.count - a.count) || naturalCompare(a.name, b.name);
+        }
+        if (sort === '방문 많은 순') {
+          return (b.count - a.count) || (b.lastDate || '').localeCompare(a.lastDate || '') || naturalCompare(a.name, b.name);
+        }
+        return naturalCompare(a.name, b.name) || (b.count - a.count);
+      });
+      return list;
+    }
+    function fmtNumComma(n) {
+      return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    function renderPublisherTiles(ov) {
+      const el = $('pubTiles'); if (!el) return;
+      el.innerHTML =
+        '<div class="tile"><div class="tile-label">전체 전도인</div><div class="tile-val">' + fmtNumComma(ov.totalPublishers) + '<small>명</small></div>' +
+          '<div class="tile-sub">등록된 명단</div></div>' +
+        '<div class="tile"><div class="tile-label">최근 6개월 활동</div><div class="tile-val">' + fmtNumComma(ov.active6m) + '<small>명</small></div>' +
+          '<div class="tile-sub">방문 기록 기준</div></div>' +
+        '<div class="tile"><div class="tile-label">총 방문 기록</div><div class="tile-val">' + fmtNumComma(ov.totalVisitRecords) + '<small>건</small></div>' +
+          '<div class="tile-sub">호별·부재1·부재2</div></div>';
+    }
+    function renderPublisherCards(ov) {
+      const el = $('pubCards'); if (!el) return;
+      const list = sortPublisherItems(ov.items, state.pubSearch, state.pubSort);
+      if (!ov.totalPublishers) {
+        el.innerHTML = '<div class="card empty">아직 등록된 전도인이 없어요.<br>위의 <b>전도인 추가</b>에서 이름을 넣어 보세요.</div>';
+        return;
+      }
+      if (!list.length) {
+        el.innerHTML = '<div class="card empty">‘' + esc(state.pubSearch) + '’ 검색 결과가 없어요.</div>';
+        return;
+      }
+      el.innerHTML = list.map(function (it) {
+        const meta = it.lastDate
+          ? '최근 방문 ' + esc(fmtDateFull(it.lastDate)) + ' · 구역 ' + esc(it.lastZoneNumber || '–')
+          : '방문 기록 없음';
+        return '<div class="pub-item" data-pub-name="' + esc(it.name) + '">' +
+          '<button type="button" class="pub-row-main" data-pub-row="' + esc(it.name) + '">' +
+            '<span class="pub-head"><span class="pub-name">' + esc(it.name) + '</span>' +
+              '<span class="pub-count">방문 ' + it.count + '회</span></span>' +
+            '<span class="pub-meta">' + meta + '</span>' +
+          '</button>' +
+          '<div class="pub-foot">' +
+            '<button type="button" class="btn-soft" data-pub-edit="' + esc(it.name) + '">이름 수정</button>' +
+            '<button type="button" class="btn-soft pdel" data-pub-del="' + esc(it.name) + '">삭제</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    function renderPublishersPage() {
+      const ov = publisherOverview(getPublishers(), getRecords());
+      renderPublisherTiles(ov);
+      renderPublisherCards(ov);
+      if ($('pubSortSel')) $('pubSortSel').value = state.pubSort;
+      if ($('pubSearchInput') && $('pubSearchInput').value !== state.pubSearch) $('pubSearchInput').value = state.pubSearch;
+      return ov;
+    }
+    function addPublisherFromPage() {
+      const inp = $('pubPageInput'); if (!inp) return;
+      const v = inp.value.trim();
+      if (!v) { toast('이름을 입력해 주세요'); return; }
+      const pubs = getPublishers();
+      if (pubs.indexOf(v) >= 0) { toast('이미 명단에 있어요'); return; }
+      pubs.push(v); savePublishers(pubs);
+      inp.value = '';
+      renderPublisherList();
+      renderPublishersPage();
+      toast('전도인 명단에 추가했어요');
+    }
+    function openPublisherRename(oldName) {
+      openSheet(
+        '<h2 class="sheet-title">전도인 이름 수정</h2>' +
+        '<div class="sheet-body">' +
+          '<label class="field-label" for="pubRenameInput">이름</label>' +
+          '<input id="pubRenameInput" class="input" type="text" maxlength="30" autocomplete="off" value="' + esc(oldName) + '">' +
+          '<div id="pubRenameErr" class="notice bad" hidden></div>' +
+          '<p class="hint">이름만 바꿔요. 이미 저장된 방문내역의 방문자 이름은 그대로 남아요.</p>' +
+        '</div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="cancel">취소</button>' +
+          '<button type="button" class="btn-key grow" data-sheet="confirm">저장</button>' +
+        '</div>'
+      );
+      const input = $('pubRenameInput');
+      const err = $('pubRenameErr');
+      const showErr = function (m) {
+        err.hidden = false;
+        err.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg><span>' + esc(m) + '</span>';
+      };
+      const submit = function () {
+        const v = input.value.trim();
+        if (!v) { showErr('이름을 입력해 주세요.'); return; }
+        if (v === oldName) { closeSheet(); return; }
+        const pubs = getPublishers();
+        if (pubs.indexOf(oldName) < 0) { closeSheet(); toast('이미 명단에 없는 전도인이에요'); renderPublishersPage(); return; }
+        if (pubs.indexOf(v) >= 0) { showErr('이미 명단에 있는 이름이에요.'); return; }
+        savePublishers(pubs.map(function (p) { return p === oldName ? v : p; }));
+        closeSheet();
+        renderPublisherList();
+        renderPublishersPage();
+        toast('이름을 수정했어요');
+      };
+      $('sheet').querySelector('[data-sheet="cancel"]').addEventListener('click', closeSheet);
+      $('sheet').querySelector('[data-sheet="confirm"]').addEventListener('click', submit);
+      if (input) {
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+        setTimeout(function () { try { input.focus(); input.select(); } catch (e) {} }, 60);
+      }
+    }
+    function deletePublisherFromPage(name) {
+      if (getPublishers().indexOf(name) < 0) { toast('이미 명단에 없는 전도인이에요'); renderPublishersPage(); return; }
+      openConfirm({
+        title: '전도인 삭제',
+        message: '<b>' + esc(name) + '</b> 님을 전도인 명단에서 삭제해요.<br>이미 저장된 방문내역과 통계는 그대로 남아요.',
+        confirmLabel: '삭제하기',
+        danger: true,
+        onConfirm: function () {
+          savePublishers(getPublishers().filter(function (p) { return p !== name; }));
+          renderPublisherList();
+          renderPublishersPage();
+          toast('전도인을 삭제했어요');
+        }
+      });
+    }
+    function openPublisherVisitsSheet(name) {
+      const ov = publisherOverview(getPublishers(), getRecords());
+      const it = ov.items.find(function (x) { return x.name === name; });
+      const list = it ? it.visits : [];
+      const total = list.length;
+      const shown = list.slice(0, 40);
+      const rows = shown.map(function (v) {
+        return '<div class="pub-visit">' +
+          '<span class="pv-date">' + esc(fmtDateFull(v.date)) + '</span>' +
+          '<span>' + (v.round != null ? v.round + '회차' : '') + '</span>' +
+          typeBadge(v.type) +
+          '<span class="pv-zone">' + (v.zoneNumber ? '구역 ' + esc(v.zoneNumber) : '') + '</span>' +
+        '</div>';
+      }).join('');
+      const latest = total ? fmtDateFull(list[0].date) : '';
+      openSheet(
+        '<h2 class="sheet-title">' + esc(name) + '</h2>' +
+        '<div class="sheet-body">' +
+          '<div class="fill summarybox">' +
+            '<div class="sum-title">' + esc(name) + ' · 방문 ' + total + '회</div>' +
+            '<div class="hint" style="margin-top:4px">' + (total ? '최근 방문 ' + esc(latest) + ' · 최근 ' + shown.length + '건 표시' : '방문 기록이 없어요') + '</div>' +
+          '</div>' +
+          (total ? '<div class="pub-visits">' + rows + '</div>' : '<div class="empty">이 이름이 들어간 방문 기록이 없어요.</div>') +
+          (total > shown.length ? '<p class="hint">최근 ' + shown.length + '건만 보여요 (전체 ' + total + '건).</p>' : '') +
+        '</div>' +
+        '<div class="sheet-actions">' +
+          '<button type="button" class="btn-soft grow" data-sheet="close">닫기</button>' +
+        '</div>'
+      );
+      $('sheet').querySelector('[data-sheet="close"]').addEventListener('click', closeSheet);
+    }
+
     function renderGroupList() {
       const gs = getGroups();
       $('grpList').innerHTML = gs.length
@@ -3526,7 +3900,7 @@
       const ev = $('entryView'); if (ev) ev.hidden = true;
       const app = $('app'); if (app) app.hidden = false;
       const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = false;
-      const target = ['zones', 'card', 'status', 'manage'].indexOf(tab) >= 0 ? tab : (state.tab || 'zones');
+      const target = ['zones', 'card', 'status', 'publishers', 'manage'].indexOf(tab) >= 0 ? tab : (state.tab || 'zones');
       switchTab(target);
     }
     function applyEntryName() {
@@ -3689,13 +4063,14 @@
       if (state.tab === 'zones') renderZones();
       else if (state.tab === 'card') renderCard();
       else if (state.tab === 'status') renderStatus();
+      else if (state.tab === 'publishers') renderPublishersPage();
       else if (state.tab === 'manage') renderManage();
     }
     function switchTab(tab) {
-      if (['zones', 'card', 'status', 'manage'].indexOf(tab) < 0) tab = 'zones';
+      if (['zones', 'card', 'status', 'publishers', 'manage'].indexOf(tab) < 0) tab = 'zones';
       if (cloudPub()) tab = 'card';
       state.tab = tab; sset('jwt_tab', tab);
-      ['zones', 'card', 'status', 'manage'].forEach(function (t) {
+      ['zones', 'card', 'status', 'publishers', 'manage'].forEach(function (t) {
         const v = $('view-' + t);
         if (v) v.hidden = (t !== tab);
       });
@@ -3896,6 +4271,27 @@
         renderPublisherList();
         toast('전도인을 삭제했어요');
       });
+      $('openPublishersPageBtn').addEventListener('click', function () { switchTab('publishers'); });
+      $('pubPageAddBtn').addEventListener('click', addPublisherFromPage);
+      $('pubPageInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPublisherFromPage(); });
+      $('pubSearchInput').addEventListener('input', function (e) {
+        state.pubSearch = e.target.value;
+        const ov = publisherOverview(getPublishers(), getRecords());
+        renderPublisherCards(ov);
+      });
+      $('pubSortSel').addEventListener('change', function (e) {
+        state.pubSort = e.target.value;
+        const ov = publisherOverview(getPublishers(), getRecords());
+        renderPublisherCards(ov);
+      });
+      $('pubCards').addEventListener('click', function (e) {
+        const edit = e.target.closest('[data-pub-edit]');
+        if (edit) { openPublisherRename(edit.dataset.pubEdit); return; }
+        const del = e.target.closest('[data-pub-del]');
+        if (del) { deletePublisherFromPage(del.dataset.pubDel); return; }
+        const row = e.target.closest('[data-pub-row]');
+        if (row) openPublisherVisitsSheet(row.dataset.pubRow);
+      });
       $('grpAddBtn').addEventListener('click', addGroup);
       $('grpInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addGroup(); });
       $('grpList').addEventListener('click', function (e) {
@@ -3954,7 +4350,7 @@
         });
       }
       const savedTab = sget('jwt_tab', 'zones');
-      state.tab = ['zones', 'card', 'status', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones';
+      state.tab = ['zones', 'card', 'status', 'publishers', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones';
       let wantEntry = getEntryDefault();
       try { if (urlWantsEntry(location.search, location.hash)) wantEntry = true; } catch (e) {}
       if (wantEntry) {
@@ -3984,6 +4380,8 @@
       materializeBuilding: materializeBuilding, completeZone: completeZone, reopenZone: reopenZone, startNewRound: startNewRound,
       addUnitToBuilding: addUnitToBuilding, updateUnitDetailLocal: updateUnitDetailLocal, deleteUnitLocal: deleteUnitLocal,
       roundSummary: roundSummary, computeStats: computeStats, filterZones: filterZones, sortZones: sortZones,
+      parseVisitorNames: parseVisitorNames, isPubVisitRecord: isPubVisitRecord, publisherOverview: publisherOverview, sortPublisherItems: sortPublisherItems,
+      hasMapCoords: hasMapCoords, mapZoneLabel: mapZoneLabel, naverMapUrl: naverMapUrl,
       buildBackup: buildBackup, validateBackup: validateBackup, restoreBackup: restoreBackup,
       seedSample: seedSample, clearSamples: clearSamples, buildSampleZone: buildSampleZone, hasSample: hasSample,
       ensureSeeded: ensureSeeded, encryptBackup: encryptBackup, decryptBackup: decryptBackup, cryptoAvailable: cryptoAvailable,
