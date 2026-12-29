@@ -9,13 +9,17 @@
 <body>
 <p>임시 설정 도우미 (사용 후 삭제됨)</p>
 <input id="code" type="password" autocomplete="off" aria-label="code input" style="width:320px;height:32px;font-size:18px">
+<button id="vbtn" type="button" aria-label="verify admin code">verify</button>
 <pre id="hash"></pre>
 <pre id="verify"></pre>
+<pre id="vout"></pre>
 <script>
 (function () {
+  var PUB = 'sb_publishable_UcHSLGuCZzdt9NpN-w-hJw_BGYOOOEA';
   var codeEl = document.getElementById('code');
   var hashEl = document.getElementById('hash');
   var verifyEl = document.getElementById('verify');
+  var voutEl = document.getElementById('vout');
   function B() { return (window.dcodeIO && window.dcodeIO.bcrypt) || window.bcrypt; }
   function compute() {
     verifyEl.textContent = '';
@@ -33,6 +37,19 @@
   codeEl.addEventListener('input', compute);
   window.addEventListener('load', compute);
   setTimeout(compute, 500);
+  document.getElementById('vbtn').addEventListener('click', function () {
+    var code = codeEl.value;
+    voutEl.textContent = 'checking…';
+    fetch('https://wheyifzyaixgvqwwbtcm.supabase.co/rest/v1/rpc/admin_verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': PUB, 'Authorization': 'Bearer ' + PUB },
+      body: JSON.stringify({ p_code: code })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      voutEl.textContent = JSON.stringify({ ok: j.ok, error: j.error || null, zones: j.zones, units: j.units,
+        blocked: j.blocked, memo: j.memo, coords: j.coords, letterZones: j.letterZones,
+        publishers: j.publishers, records: j.records, congregation: j.congregation });
+    }).catch(function (e) { voutEl.textContent = 'ERR ' + e; });
+  });
 })();
 </script>
 </body>
