@@ -488,6 +488,62 @@
     .rt-pill[data-rt="connecting"], .rt-pill[data-rt="reconnecting"] { background: #fff7e6; color: #8a5a00; border-color: #f0d59a; }
     .rt-pill[data-rt="offline"] { background: #fdecec; color: #8a1f1f; border-color: #f0b6b6; }
     .cloud-pub .rt-pill[data-rt="live"] { background: #eef2ff; color: #3743a8; border-color: #c7cffb; }
+
+    /* v13: 테마 색상 프리셋 */
+    :root[data-theme="burgundy"] { --accent: #7A2438; --accent-soft: rgb(122 36 56 / .10); }
+    :root[data-theme="forest"] { --accent: #1F6A4A; --accent-soft: rgb(31 106 74 / .10); }
+    :root[data-theme="slate"] { --accent: #3B5266; --accent-soft: rgb(59 82 102 / .10); }
+    :root[data-theme="teal"] { --accent: #13686D; --accent-soft: rgb(19 104 109 / .10); }
+    :root[data-theme="amber"] { --accent: #8C521A; --accent-soft: rgb(140 82 26 / .10); }
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme="burgundy"] { --accent: #E8A6B3; --accent-soft: rgb(232 166 179 / .15); }
+      :root[data-theme="forest"] { --accent: #7FD3A6; --accent-soft: rgb(127 211 166 / .15); }
+      :root[data-theme="slate"] { --accent: #A2B8CC; --accent-soft: rgb(162 184 204 / .15); }
+      :root[data-theme="teal"] { --accent: #7FD2D7; --accent-soft: rgb(127 210 215 / .15); }
+      :root[data-theme="amber"] { --accent: #E6B57E; --accent-soft: rgb(230 181 126 / .15); }
+    }
+    .theme-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .theme-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 700; }
+    .theme-opt.active { box-shadow: 0 0 0 2px var(--accent); }
+    .theme-dot { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+    .entry-palette { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .entry-palette button { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+    .entry-palette .theme-dot { width: 26px; height: 26px; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }
+    .entry-palette button.active .theme-dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+
+    /* v13: 인도자 · 권한 */
+    .lead-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 0 2px; }
+    .lead-who { font-size: 13px; font-weight: 700; color: var(--quiet); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-filters { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .lead-frow { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-width: 0; }
+    .lead-frow::-webkit-scrollbar { display: none; }
+    .lead-frow .flabel { font-size: 12px; font-weight: 800; color: var(--quiet); flex: 0 0 auto; width: 34px; }
+    .lead-frow .chip { min-height: 40px; padding: 0 12px; font-size: 13px; }
+    .lead-card { background: var(--card); border-radius: var(--r-card); padding: 14px 14px 10px 16px; }
+    .lead-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lead-num { font-size: 18px; font-weight: 800; }
+    .lead-name { font-size: 15.5px; font-weight: 700; min-width: 0; }
+    .lead-top .badge { margin-left: auto; }
+    .lead-meta { margin-top: 4px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+    .lead-prog { margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+    .lead-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+    .lead-actions .btn-soft { min-height: 44px; padding: 0 14px; font-size: 12.5px; }
+    .lead-only .tabbar { display: none; }
+    .lead-only .app { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+    .lead-gate { min-height: 100vh; min-height: 100dvh; padding: calc(30px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); display: flex; justify-content: center; background: var(--ground); }
+    .lead-gate-inner { width: 100%; max-width: 440px; margin: 0 auto; }
+    .tabbar-inner.six { grid-template-columns: repeat(6, 1fr); }
+    .perm-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--quiet); border: 1px solid var(--fill-2); margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+    .perm-pill.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .perm-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .perm-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 12.5px; font-weight: 700; }
+    .perm-toggle.on { background: var(--accent-soft); color: var(--accent); }
+    .perm-toggle .sw { width: 34px; height: 20px; border-color: var(--faint); background: var(--card); }
+    .perm-toggle .sw i { width: 13px; height: 13px; }
+    .perm-toggle.on .sw { background: var(--accent); border-color: var(--accent); }
+    .perm-toggle.on .sw i { left: 17px; background: #FFFFFF; }
+    .perm-note { margin-top: 4px; }
+    .unit-detail .ro-note { padding: 2px 0; }
   </style>
 </head>
 <body>
@@ -515,6 +571,7 @@
     <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></symbol>
     <symbol id="glyph-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></symbol>
     <symbol id="glyph-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.6c2.5.1 4.3 1.7 5 4.4"/></symbol>
+    <symbol id="glyph-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -623,6 +680,12 @@
 
     <!-- 관리 -->
     <section id="view-manage" class="view" hidden>
+      <div class="card" id="themeCard">
+        <h2 class="sec-title">테마 색상</h2>
+        <p class="hint" style="margin-top:6px">앱의 포인트 색을 바꿔요. 이 기기에만 저장돼요.</p>
+        <div class="theme-grid" id="themeGrid" role="group" aria-label="테마 색상 선택"></div>
+      </div>
+
       <div class="card">
         <h2 class="sec-title">회중 설정</h2>
         <label class="field-label" for="congInput">회중명</label>
@@ -733,6 +796,28 @@
         </div>
       </div>
     </section>
+
+    <!-- 인도자 -->
+    <section id="view-lead" class="view" hidden>
+      <div class="lead-bar">
+        <div class="lead-who" id="leadWho"></div>
+        <button type="button" id="leadExitBtn" class="btn-soft sm" hidden>나가기</button>
+      </div>
+      <div class="lead-filters" id="leadFilters">
+        <div class="lead-frow" id="leadSortRow" aria-label="정렬"></div>
+        <div class="lead-frow" id="leadRoundRow" aria-label="회차 필터"></div>
+        <div class="lead-frow" id="leadTypeRow" aria-label="유형 필터"></div>
+        <div class="toolrow">
+          <div class="searchbox">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+            <input id="leadSearch" type="search" placeholder="구역번호 · 구역명 검색" autocomplete="off" aria-label="인도자 구역 검색">
+          </div>
+        </div>
+        <div class="chipscroll" id="leadGroupTabs" aria-label="구역 그룹"></div>
+      </div>
+      <div class="hint" id="leadCount" style="padding:0 2px 8px"></div>
+      <div id="leadList" class="zone-list"></div>
+    </section>
   </div>
 
   <div class="entry" id="entryView" hidden>
@@ -786,7 +871,32 @@
         </button>
       </div>
 
+      <div class="entry-palette" id="entryPalette" aria-label="테마 색상"></div>
+
       <button type="button" id="entryAdminBtn" class="entry-admin">관리자 모드 (구역·현황·관리 전체 보기)</button>
+    </div>
+  </div>
+
+
+  <div class="lead-gate" id="leadGate" hidden>
+    <div class="lead-gate-inner">
+      <header class="entry-head">
+        <h1 class="entry-title">전자구역카드 인도자</h1>
+        <div class="entry-sub" id="leadGateSub">- 우리 회중 -</div>
+      </header>
+      <div class="entry-card">
+        <div class="entry-field">
+          <label class="entry-label" for="leadNameInput">인도자 이름</label>
+          <input id="leadNameInput" class="entry-input" type="text" placeholder="전도인 이름을 입력하세요" maxlength="30" autocomplete="name" enterkeyhint="go">
+        </div>
+        <div id="leadGateError" class="notice bad entry-error" role="alert" hidden>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-alert-circle"></use></svg>
+          <span id="leadGateErrorText"></span>
+        </div>
+        <button type="button" id="leadGateBtn" class="btn-key entry-start">인도자로 들어가기</button>
+      </div>
+      <div class="entry-palette" id="leadGatePalette" aria-label="테마 색상"></div>
+      <button type="button" id="leadGateBackBtn" class="entry-admin">전도인 입장으로 돌아가기</button>
     </div>
   </div>
 
@@ -797,6 +907,7 @@
       <button type="button" class="tab-btn" data-tab="status" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-chart-bar"></use></svg>현황</button>
       <button type="button" class="tab-btn" data-tab="publishers" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-users"></use></svg>전도인</button>
       <button type="button" class="tab-btn" data-tab="manage" role="tab" aria-selected="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>관리</button>
+      <button type="button" class="tab-btn" id="tabLeadBtn" data-tab="lead" role="tab" aria-selected="false" hidden><svg class="glyph" aria-hidden="true"><use href="#glyph-compass"></use></svg>인도자</button>
     </div>
   </nav>
 
@@ -1252,7 +1363,10 @@
       adminPubs: null,
       adminGroups: null,
       adminSettings: null,
-      clientId: ''
+      clientId: '',
+      canEdit: true,
+      canLead: false,
+      adminPerms: null
     };
     function cloudClientId() {
       if (cloud.clientId) return cloud.clientId;
@@ -1416,6 +1530,7 @@
       if (e === 'zone_not_found') return '구역을 찾을 수 없어요';
       if (e === 'unit_not_found') return '호수를 찾을 수 없어요. 새로고침 후 다시 시도해 주세요';
       if (e === 'bad_detail') return '호수명을 입력해 주세요';
+      if (e === 'no_edit_permission') return '방문 상태만 바꿀 수 있어요 · 구역수정 권한이 없어요';
       return '저장하지 못했어요. 잠시 후 다시 시도해 주세요';
     }
     function cloudPubChained(name, args) {
@@ -1610,8 +1725,16 @@
         }
         rows.push([RECORDS_KEY, JSON.stringify(recsAll)]);
         rows.push([SEED_KEY, '1']);
+        let permList = [];
+        try {
+          const lp = await cloudRpc('admin_list_publishers', { p_code: code });
+          if (lp && lp.ok === true && Array.isArray(lp.publishers)) permList = lp.publishers;
+        } catch (e) {}
         VStore.replaceAll(rows);
         cloud.mode = 'admin'; cloud.code = code; cloud.publisher = '';
+        cloud.canEdit = true; cloud.canLead = true;
+        cloud.adminPerms = {};
+        permList.forEach(function (pp) { if (pp && pp.name) cloud.adminPerms[pp.name] = { canEdit: !!pp.canEdit, canLead: !!pp.canLead }; });
         cloud.adminReady = true; cloud.zoneId = null; cloud.zoneNo = ''; cloud.snap = null;
         setCurrentPublisher('');
         cloud.adminZones = {};
@@ -2855,6 +2978,406 @@
       reader.readAsText(file, 'UTF-8');
     }
 
+
+    /* ============================================================
+       v13: 테마 색상 (기기별 localStorage 저장)
+       ============================================================ */
+    const THEMES = [
+      { id: 'indigo', name: '딥 인디고', color: '#2E5A88' },
+      { id: 'burgundy', name: '딥 버건디', color: '#7A2438' },
+      { id: 'forest', name: '포레스트 그린', color: '#1F6A4A' },
+      { id: 'slate', name: '슬레이트 블루', color: '#3B5266' },
+      { id: 'teal', name: '딥 틸', color: '#13686D' },
+      { id: 'amber', name: '앰버 브라운', color: '#8C521A' }
+    ];
+    const THEME_KEY = 'jwt_theme';
+    function getTheme() {
+      let id = '';
+      try { id = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+      return THEMES.some(function (t) { return t.id === id; }) ? id : 'indigo';
+    }
+    function applyTheme(id) {
+      if (!THEMES.some(function (t) { return t.id === id; })) id = 'indigo';
+      try {
+        if (typeof document !== 'undefined' && document.documentElement) {
+          if (id === 'indigo') document.documentElement.removeAttribute('data-theme');
+          else document.documentElement.setAttribute('data-theme', id);
+        }
+      } catch (e) {}
+      try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+      const t = THEMES.find(function (x) { return x.id === id; }) || THEMES[0];
+      try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t.color); } catch (e) {}
+      renderThemePickers();
+      return id;
+    }
+    function renderThemePickers() {
+      if (typeof document === 'undefined' || !document.getElementById) return;
+      const cur = getTheme();
+      const grid = $('themeGrid');
+      if (grid) grid.innerHTML = THEMES.map(function (t) {
+        return '<button type="button" class="theme-opt' + (t.id === cur ? ' active' : '') + '" data-theme-opt="' + t.id + '" aria-pressed="' + (t.id === cur ? 'true' : 'false') + '">' +
+          '<span class="theme-dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</button>';
+      }).join('');
+      ['entryPalette', 'leadGatePalette'].forEach(function (pid) {
+        const el = $(pid); if (!el) return;
+        el.innerHTML = THEMES.map(function (t) {
+          return '<button type="button" class="' + (t.id === cur ? 'active' : '') + '" data-theme-opt="' + t.id + '" aria-label="' + esc(t.name) + '" aria-pressed="' + (t.id === cur ? 'true' : 'false') + '"><span class="theme-dot" style="background:' + t.color + '"></span></button>';
+        }).join('');
+      });
+    }
+    function onThemePick(e) {
+      const b = e.target.closest('[data-theme-opt]'); if (!b) return;
+      const id = applyTheme(b.dataset.themeOpt);
+      const t = THEMES.find(function (x) { return x.id === id; });
+      toast('테마 색상을 바꿨어요 · ' + (t ? t.name : id));
+    }
+
+    /* ============================================================
+       v13: 인도자 (권한 can_lead · ?mode=lead · 관리자 탭)
+       ============================================================ */
+    const LEAD = {
+      active: false, gateOnly: false, name: '', zones: [], fromRemote: false,
+      sort: '번호순', round: '전체', type: '전체', group: '전체', search: '',
+      cardOpen: false, cardZoneNo: ''
+    };
+    const LEAD_SORTS = ['번호순', '번호역순', '오래된순', '최근순'];
+    const LEAD_ROUNDS = ['전체', '1회차', '3회차', '6회차'];
+    const LEAD_TYPES = ['전체', '호별', '부재1', '부재2', '미완료'];
+    const LEAD_GROUPS = ['전체', '상가', '화', '수', '목', '토', '일', '아파트', '편지', '전화', '비공식 증거', '편의점'];
+    const LEAD_PUBLIC_BASE = 'https://ethanlabs.github.io/jw-territory/';
+    function urlParam(search, name) {
+      const parts = String(search || '').replace(/^\?/, '').split('&');
+      for (let i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        const eq = parts[i].indexOf('=');
+        let k = eq >= 0 ? parts[i].slice(0, eq) : parts[i];
+        let v = eq >= 0 ? parts[i].slice(eq + 1) : '';
+        try { k = decodeURIComponent(k); v = decodeURIComponent(v); } catch (e) {}
+        if (k.toLowerCase() === String(name).toLowerCase()) return v;
+      }
+      return '';
+    }
+    function urlWantsLead(search, hash) {
+      if (String(urlParam(search, 'mode')).toLowerCase() === 'lead') return true;
+      const h = String(hash || '').toLowerCase().replace(/^#\/?/, '');
+      return h === 'lead';
+    }
+    function leadZoneSummary(z) {
+      const st = zoneStats(z);
+      return {
+        number: str(z.number), name: str(z.name), group: str(z.group), round: parseInt(z.round, 10) || 1,
+        status: z.status || '호별', lastVisit: str(z.lastVisit),
+        units: st.total, met: st.met, absent: st.absent, banned: st.banned, unvisited: st.unvisited, pct: st.pct
+      };
+    }
+    function leadZonesFromLocal() { return sortZones(loadZones(), '번호순').map(leadZoneSummary); }
+    function leadGroupKey(g) {
+      const s = str(g).trim();
+      if (s === '비공식' || s === '비공식 증거') return '비공식 증거';
+      return s;
+    }
+    function leadFilterZones(zones, f) {
+      f = f || {};
+      const q = str(f.search).trim().toLowerCase();
+      const round = f.round || '전체', type = f.type || '전체', group = f.group || '전체';
+      let list = (zones || []).filter(function (z) {
+        if (round !== '전체') {
+          const rn = parseInt(String(round).replace(/[^0-9]/g, ''), 10);
+          if ((parseInt(z.round, 10) || 1) !== rn) return false;
+        }
+        if (type !== '전체') {
+          if (type === '미완료') { if (z.status === '완료') return false; }
+          else if (z.status !== type) return false;
+        }
+        if (group !== '전체' && leadGroupKey(z.group) !== group) return false;
+        if (q) {
+          const hay = (str(z.number) + ' ' + str(z.name)).toLowerCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+      const sort = f.sort || '번호순';
+      list = list.slice().sort(function (a, b) {
+        if (sort === '번호역순') return naturalCompare(b.number, a.number) || naturalCompare(a.name, b.name);
+        if (sort === '오래된순') return (str(a.lastVisit) || '0000-00-00').localeCompare(str(b.lastVisit) || '0000-00-00') || naturalCompare(a.number, b.number);
+        if (sort === '최근순') return (str(b.lastVisit) || '').localeCompare(str(a.lastVisit) || '') || naturalCompare(a.number, b.number);
+        return naturalCompare(a.number, b.number) || naturalCompare(a.name, b.name);
+      });
+      return list;
+    }
+    function leadShareUrl(number) {
+      return LEAD_PUBLIC_BASE + '?mode=pub&v=13&zone=' + encodeURIComponent(String(number == null ? '' : number));
+    }
+    function leadCopyLink(number, name) {
+      const url = leadShareUrl(number);
+      const title = '전자구역카드 ' + number + (name ? ' · ' + name : '');
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          navigator.share({ title: title, text: title, url: url }).catch(function () {});
+          return url;
+        }
+      } catch (e) {}
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () { toast('카카오톡 링크를 복사했어요'); }, function () { leadFallbackCopy(url); });
+          return url;
+        }
+      } catch (e) {}
+      leadFallbackCopy(url);
+      return url;
+    }
+    function leadFallbackCopy(url) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('카카오톡 링크를 복사했어요'); }
+        catch (e2) { toast('링크: ' + url); }
+        ta.remove();
+      } catch (e) { toast('링크: ' + url); }
+    }
+    function leadZoneCardHtml(z) {
+      const pct = z.pct | 0;
+      return '<div class="lead-card" data-lead-zone="' + esc(z.number) + '">' +
+        '<div class="lead-top">' +
+          '<span class="lead-num">' + esc(z.number) + '</span>' +
+          '<span class="lead-name">' + esc(z.name || '이름 없음') + '</span>' +
+          statusBadge(z.status) +
+        '</div>' +
+        '<div class="lead-meta">' + (z.group ? esc(z.group) + ' · ' : '') + (parseInt(z.round, 10) || 1) + '회차 · ' +
+          (z.lastVisit ? '최근 방문 ' + esc(fmtDateFull(z.lastVisit)) : '방문 기록 없음') + '</div>' +
+        '<div class="lead-prog"><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+          '<span class="zprog-label">완료율 ' + pct + '% · 세대 ' + fmtNum(z.units || 0) + '</span></div>' +
+        '<div class="lead-actions">' +
+          '<button type="button" class="btn-soft" data-lead-open="' + esc(z.number) + '">카드 열기</button>' +
+          '<button type="button" class="btn-soft" data-lead-kakao="' + esc(z.number) + '" data-lead-name="' + esc(z.name || '') + '">카카오톡 링크</button>' +
+        '</div>' +
+      '</div>';
+    }
+    function leadChipRow(label, values, cur, attr) {
+      return '<span class="flabel">' + esc(label) + '</span>' + values.map(function (v) {
+        return '<button type="button" class="chip' + (cur === v ? ' active' : '') + '" data-' + attr + '="' + esc(v) + '">' + esc(v) + '</button>';
+      }).join('');
+    }
+    function renderLeadFilters() {
+      const s = $('leadSortRow'); if (s) s.innerHTML = leadChipRow('정렬', LEAD_SORTS, LEAD.sort, 'lead-sort');
+      const r = $('leadRoundRow'); if (r) r.innerHTML = leadChipRow('회차', LEAD_ROUNDS, LEAD.round, 'lead-round');
+      const t = $('leadTypeRow'); if (t) t.innerHTML = leadChipRow('유형', LEAD_TYPES, LEAD.type, 'lead-type');
+      const g = $('leadGroupTabs'); if (g) g.innerHTML = LEAD_GROUPS.map(function (x) {
+        return '<button type="button" class="chip' + (LEAD.group === x ? ' active' : '') + '" data-lead-group="' + esc(x) + '">' + esc(x) + '</button>';
+      }).join('');
+      const si = $('leadSearch'); if (si && si.value !== LEAD.search) si.value = LEAD.search;
+    }
+    function renderLeadList() {
+      renderLeadFilters();
+      const who = $('leadWho');
+      if (who) who.textContent = (LEAD.name ? '인도자 ' + LEAD.name : '인도자') + (LEAD.zones.length ? ' · 구역 ' + LEAD.zones.length + '개' : '');
+      const list = leadFilterZones(LEAD.zones, LEAD);
+      const cnt = $('leadCount');
+      if (cnt) cnt.textContent = LEAD.zones.length ? ('조건에 맞는 구역 ' + list.length + ' / ' + LEAD.zones.length + '개') : '';
+      const el = $('leadList'); if (!el) return;
+      if (!LEAD.zones.length) { el.innerHTML = '<div class="card empty">인도자 구역 목록이 비어 있어요.</div>'; return; }
+      if (!list.length) { el.innerHTML = '<div class="card empty">조건에 맞는 구역이 없어요.<br>필터나 검색어를 바꿔 보세요.</div>'; return; }
+      el.innerHTML = list.map(leadZoneCardHtml).join('');
+    }
+    function renderLeadView() {
+      if (!LEAD.fromRemote) LEAD.zones = leadZonesFromLocal();
+      renderLeadList();
+    }
+    function setLeadGateError(msg) {
+      const el = $('leadGateError'); const tx = $('leadGateErrorText');
+      const text = String(msg || '').trim();
+      if (tx) tx.textContent = text;
+      if (el) el.hidden = !text;
+    }
+    function stripLeadModeUrl() {
+      try {
+        const u = new URL(location.href);
+        if ((u.searchParams.get('mode') || '').toLowerCase() === 'lead') u.searchParams.delete('mode');
+        history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+      } catch (e) {}
+    }
+    function openLeadGate() {
+      LEAD.gateOnly = true; LEAD.active = false;
+      const g = $('leadGate'); if (g) g.hidden = false;
+      const app = $('app'); if (app) app.hidden = true;
+      const ev = $('entryView'); if (ev) ev.hidden = true;
+      const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = true;
+      const sub = $('leadGateSub'); if (sub) sub.textContent = '- ' + congregationLabel() + ' -';
+      const inp = $('leadNameInput'); if (inp && !inp.value) inp.value = getEntryName() || getCurrentPublisher() || '';
+      setLeadGateError('');
+      renderThemePickers();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    function exitLeadGate() {
+      stripLeadModeUrl();
+      const g = $('leadGate'); if (g) g.hidden = true;
+      LEAD.gateOnly = false;
+      enterEntry(false);
+    }
+    async function submitLeadGate() {
+      const inp = $('leadNameInput');
+      const name = String(inp && inp.value ? inp.value : '').trim();
+      if (!name) { setLeadGateError('이름을 입력해 주세요.'); try { inp.focus(); } catch (e) {} return; }
+      setLeadGateError('');
+      if (typeof cloudRpc !== 'function') {
+        // 오프라인(미니앱) 빌드: 서버 검증 없이 이 기기의 구역으로 인도자 화면을 연다
+        LEAD.name = name; LEAD.fromRemote = false; LEAD.gateOnly = false; LEAD.active = true;
+        saveEntryName(name); setCurrentPublisher(name);
+        openLeadScreen();
+        return;
+      }
+      const btn = $('leadGateBtn'); const old = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '확인하는 중…'; }
+      try {
+        const res = await cloudRpc('lead_get_zones', { p_publisher: name });
+        if (!res || res.ok !== true) {
+          if (res && (res.error === 'no_lead_permission' || res.error === 'unknown_publisher')) setLeadGateError('인도자 권한이 없어요. 관리자에게 요청해 주세요.');
+          else setLeadGateError('인도자 정보를 불러오지 못했어요.');
+          return;
+        }
+        LEAD.name = res.publisher || name;
+        LEAD.zones = Array.isArray(res.zones) ? res.zones : [];
+        LEAD.fromRemote = true; LEAD.gateOnly = false; LEAD.active = true;
+        saveEntryName(LEAD.name); setCurrentPublisher(LEAD.name);
+        try { entrySetRaw(CLOUD.congKey, res.congregation || ''); } catch (e) {}
+        cloud.mode = 'lead'; cloud.publisher = LEAD.name; cloud.code = ''; cloud.adminReady = false;
+        openLeadScreen();
+      } catch (e) { setLeadGateError('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+    }
+    function openLeadScreen() {
+      const g = $('leadGate'); if (g) g.hidden = true;
+      const ev = $('entryView'); if (ev) ev.hidden = true;
+      const app = $('app'); if (app) app.hidden = false;
+      state.entryOpen = false;
+      try { document.body.classList.add('lead-only'); document.body.classList.remove('cloud-pub'); } catch (e) {}
+      const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = true;
+      ['zones', 'card', 'status', 'publishers', 'manage', 'lead'].forEach(function (t) {
+        const v = $('view-' + t); if (v) v.hidden = (t !== 'lead');
+      });
+      state.tab = 'lead'; sset('jwt_tab', 'lead');
+      const ex = $('leadExitBtn'); if (ex) ex.hidden = false;
+      renderTopSub(); renderSampleBanner();
+      renderLeadView();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    async function openLeadCard(number) {
+      if (typeof cloudAdmin === 'function' && cloudAdmin()) {
+        const z = findZoneByNumber(number);
+        if (!z) { toast('구역을 찾을 수 없어요'); return; }
+        state.selectedZoneId = z.id; sset('jwt_zone', z.id);
+        state.expandedUnits.clear(); state.addUnitKey = null;
+        switchTab('card');
+        return;
+      }
+      if (typeof cloudRpc !== 'function') {
+        const z = findZoneByNumber(number);
+        if (!z) { toast('구역을 찾을 수 없어요'); return; }
+        LEAD.cardOpen = true; LEAD.cardZoneNo = number;
+        state.selectedZoneId = z.id; sset('jwt_zone', z.id);
+        state.expandedUnits.clear(); state.addUnitKey = null;
+        switchTab('card');
+        return;
+      }
+      const name = LEAD.name || getCurrentPublisher() || getEntryName();
+      if (!name) { toast('인도자 이름이 없어요. 다시 들어와 주세요.'); return; }
+      try {
+        const res = await cloudRpc('pub_get_zone_card', { p_publisher: name, p_zone_no: number });
+        if (!res || res.ok !== true) {
+          if (res && res.error === 'no_lead_permission') toast('인도자 권한이 없어요');
+          else toast('카드를 불러오지 못했어요');
+          return;
+        }
+        const pubName = res.publisher || name;
+        const zone = normalizeZone(res.zone, res.zone && res.zone.id);
+        cloud.mode = 'pub'; cloud.publisher = pubName; cloud.code = ''; cloud.adminReady = false;
+        cloud.canEdit = res.canEdit !== false; cloud.canLead = !!res.canLead;
+        cloud.pubPending = null; if (cloud.pubTimer) { clearTimeout(cloud.pubTimer); cloud.pubTimer = null; }
+        VStore.replaceAll([
+          [SETTINGS_KEY, JSON.stringify({ congregation: res.congregation || '우리 회중', congregationName: res.congregation || '우리 회중' })],
+          [ZONE_PREFIX + zone.id, JSON.stringify(zone)]
+        ]);
+        cloud.zoneId = zone.id; cloud.zoneNo = zone.number; cloud.snap = cloudSnapFromZone(zone);
+        state.selectedZoneId = zone.id; sset('jwt_zone', zone.id);
+        state.expandedUnits.clear(); state.addUnitKey = null; state.confirmDeleteUnits.clear();
+        LEAD.cardOpen = true; LEAD.cardZoneNo = zone.number;
+        try { document.body.classList.add('cloud-pub'); } catch (e) {}
+        switchTab('card');
+        toast(zone.number + ' · ' + (zone.name || '구역') + ' 카드를 열었어요');
+      } catch (e) { toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요'); }
+    }
+    function backToLead() {
+      LEAD.cardOpen = false;
+      if (typeof rtStop === 'function') rtStop();
+      if (typeof cloud !== 'undefined') { cloud.mode = 'lead'; cloud.publisher = LEAD.name; }
+      try { document.body.classList.remove('cloud-pub'); } catch (e) {}
+      const ev = $('entryView'); if (ev) ev.hidden = true;
+      const app = $('app'); if (app) app.hidden = false;
+      ['zones', 'card', 'status', 'publishers', 'manage', 'lead'].forEach(function (t) {
+        const v = $('view-' + t); if (v) v.hidden = (t !== 'lead');
+      });
+      const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = true;
+      state.tab = 'lead';
+      renderTopSub(); renderLeadView();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    function exitLeadScreen() {
+      LEAD.active = false; LEAD.cardOpen = false; LEAD.gateOnly = false; LEAD.fromRemote = false;
+      stripLeadModeUrl();
+      if (typeof rtStop === 'function') rtStop();
+      if (typeof cloud !== 'undefined') { cloud.mode = 'off'; cloud.publisher = ''; }
+      try { document.body.classList.remove('lead-only'); } catch (e) {}
+      const ex = $('leadExitBtn'); if (ex) ex.hidden = true;
+      const g = $('leadGate'); if (g) g.hidden = true;
+      LEAD.zones = [];
+      if (typeof cloudActive === 'function' && cloudActive()) { enterEntry(false); return; }
+      state.tab = 'zones';
+      leaveEntry('zones');
+    }
+    function leadTabAllowed() {
+      if (typeof cloudAdmin !== 'function') return true; // 오프라인(미니앱) 빌드
+      return cloudAdmin();
+    }
+    function updateTabbar() {
+      const lb = $('tabLeadBtn'); if (!lb) return;
+      const inner = document.querySelector('.tabbar-inner');
+      const show = leadTabAllowed() && !isPubEntry();
+      lb.hidden = !show;
+      if (inner) inner.classList.toggle('six', show);
+    }
+    function pubPermOf(name) {
+      const m = (typeof cloud !== 'undefined' && cloud.adminPerms) ? cloud.adminPerms : {};
+      return m[name] || { canEdit: false, canLead: false };
+    }
+    function pubPermRowHtml(name) {
+      if (typeof cloudAdmin !== 'function' || !cloudAdmin()) return '';
+      const p = pubPermOf(name);
+      return '<div class="perm-row">' +
+        '<button type="button" class="perm-toggle' + (p.canEdit ? ' on' : '') + '" data-perm-edit="' + esc(name) + '" role="switch" aria-checked="' + (p.canEdit ? 'true' : 'false') + '"><span class="sw" aria-hidden="true"><i></i></span>구역수정 권한</button>' +
+        '<button type="button" class="perm-toggle' + (p.canLead ? ' on' : '') + '" data-perm-lead="' + esc(name) + '" role="switch" aria-checked="' + (p.canLead ? 'true' : 'false') + '"><span class="sw" aria-hidden="true"><i></i></span>인도자 권한</button>' +
+      '</div>' +
+      '<div class="hint perm-note">' + (p.canEdit ? '호수 추가·수정·삭제 + 메모 수정 가능' : '방문 상태(만남·부재·방문금지)만 체크 가능') + (p.canLead ? ' · 인도자 화면 접근 가능' : '') + '</div>';
+    }
+    async function togglePublisherPerm(name, key) {
+      if (typeof cloudAdmin !== 'function' || !cloudAdmin()) return;
+      const cur = pubPermOf(name);
+      const next = { canEdit: !!cur.canEdit, canLead: !!cur.canLead };
+      next[key] = !next[key];
+      try {
+        const res = await cloudRpc('admin_set_publisher_perms', { p_code: cloud.code, p_name: name, p_can_edit: next.canEdit, p_can_lead: next.canLead });
+        if (!res || res.ok !== true) {
+          toast(res && res.error === 'bad_code' ? '관리자 인증이 만료됐어요. 다시 인증해 주세요' : '권한을 저장하지 못했어요');
+          return;
+        }
+        cloud.adminPerms = cloud.adminPerms || {};
+        cloud.adminPerms[res.name || name] = { canEdit: !!res.canEdit, canLead: !!res.canLead };
+        const ov = publisherOverview(getPublishers(), getRecords());
+        renderPublisherCards(ov);
+        toast(name + ' · ' + (key === 'canEdit' ? '구역수정 권한' : '인도자 권한') + (next[key] ? ' 켬' : ' 끔'));
+      } catch (e) { toast('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요'); }
+    }
+
     /* ============================================================
        Render helpers
        ============================================================ */
@@ -2940,6 +3463,7 @@
 
     /* ---------- v11: 목록 | 지도 전환 · 전체 구역지도 · 통합 구역검색 ---------- */
     function isPubEntry() { return typeof cloudPub === 'function' && cloudPub(); }
+    function canEditNow() { return (typeof cloudPub === 'function' && cloudPub()) ? (typeof cloud !== 'undefined' && cloud.canEdit !== false) : true; }
     function fmtNum(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
     function applyZoneViewVisibility() {
@@ -3327,6 +3851,7 @@
       const s = effState(u, zone);
       const open = state.expandedUnits.has(u.id);
       const memo = str(u.memo).trim();
+      const canEdit = canEditNow();
       const seg = STATE_LABEL.map(function (lab, i) {
         return '<button type="button" class="segbtn' + (s === i ? ' active' : '') + '" data-act="set-state" data-uid="' + esc(u.id) + '" data-state="' + i + '">' + lab + '</button>';
       }).join('');
@@ -3345,17 +3870,20 @@
         (open
           ? '<div class="unit-detail">' +
               '<div class="seg">' + seg + '</div>' +
-              '<input class="input memo-input" type="text" data-uf="memo" data-uid="' + esc(u.id) + '" value="' + esc(u.memo || '') + '" placeholder="메모 (예: 저녁 7시 이후가 좋아요)" maxlength="200" autocomplete="off">' +
-              '<div class="unit-edit">' +
-                '<input class="input unit-detail-input" type="text" data-uf="detail" data-uid="' + esc(u.id) + '" value="" placeholder="호수 수정 (예: 202-1)" maxlength="40" autocomplete="off" aria-label="호수 수정">' +
-                '<button type="button" class="btn-key sm" data-act="save-unit" data-uid="' + esc(u.id) + '">저장</button>' +
-              '</div>' +
-              (state.confirmDeleteUnits.has(u.id)
-                ? '<div class="unit-del-confirm"><span>정말 삭제할까요?</span>' +
-                    '<button type="button" class="btn-soft sm" data-act="delete-unit-cancel" data-uid="' + esc(u.id) + '">취소</button>' +
-                    '<button type="button" class="btn-danger-solid sm" data-act="delete-unit-confirm" data-uid="' + esc(u.id) + '">정말 삭제</button>' +
-                  '</div>'
-                : '<div class="unit-del-row"><button type="button" class="btn-danger sm" data-act="delete-unit" data-uid="' + esc(u.id) + '">호수 삭제</button></div>') +
+              (canEdit
+                ? '<input class="input memo-input" type="text" data-uf="memo" data-uid="' + esc(u.id) + '" value="' + esc(u.memo || '') + '" placeholder="메모 (예: 저녁 7시 이후가 좋아요)" maxlength="200" autocomplete="off">' +
+                  '<div class="unit-edit">' +
+                    '<input class="input unit-detail-input" type="text" data-uf="detail" data-uid="' + esc(u.id) + '" value="" placeholder="호수 수정 (예: 202-1)" maxlength="40" autocomplete="off" aria-label="호수 수정">' +
+                    '<button type="button" class="btn-key sm" data-act="save-unit" data-uid="' + esc(u.id) + '">저장</button>' +
+                  '</div>' +
+                  (state.confirmDeleteUnits.has(u.id)
+                    ? '<div class="unit-del-confirm"><span>정말 삭제할까요?</span>' +
+                        '<button type="button" class="btn-soft sm" data-act="delete-unit-cancel" data-uid="' + esc(u.id) + '">취소</button>' +
+                        '<button type="button" class="btn-danger-solid sm" data-act="delete-unit-confirm" data-uid="' + esc(u.id) + '">정말 삭제</button>' +
+                      '</div>'
+                    : '<div class="unit-del-row"><button type="button" class="btn-danger sm" data-act="delete-unit" data-uid="' + esc(u.id) + '">호수 삭제</button></div>')
+                : (memo ? '<div class="hint memo-ro">메모: ' + esc(memo) + '</div>' : '') +
+                  '<div class="hint ro-note">방문 상태만 바꿀 수 있어요. 호수·메모 수정은 구역수정 권한이 필요해요.</div>') +
             '</div>'
           : '') +
       '</div>';
@@ -3367,6 +3895,7 @@
       const met = effs.filter(function (s) { return s === 1; }).length;
       const addr = [b.road, b.num].filter(Boolean).join(' ') || b.building || '주소 없음';
       const sub = [b.building, b.units.length + '세대', '만남 ' + met].filter(Boolean).join(' · ');
+      const canEdit = canEditNow();
       return '<div class="card bld' + (bDone ? ' bld-done' : '') + '">' +
         '<div class="bld-head">' +
           '<div class="bld-title">' +
@@ -3378,7 +3907,7 @@
           '</button>' +
         '</div>' +
         '<div class="units">' + b.units.map(function (u) { return unitRowHtml(zone, u); }).join('') + '</div>' +
-        (state.addUnitKey === b.key
+        (canEdit && state.addUnitKey === b.key
           ? '<div class="add-unit-form">' +
               '<input class="input" type="text" data-au="detail" placeholder="호수 (예: 101호)" maxlength="40" autocomplete="off" aria-label="추가할 호수">' +
               '<input class="input" type="text" data-au="memo" placeholder="메모 (선택)" maxlength="200" autocomplete="off" aria-label="추가할 호수 메모">' +
@@ -3387,7 +3916,9 @@
                 '<button type="button" class="btn-key sm grow" data-act="add-unit-save" data-key="' + esc(b.key) + '">추가</button>' +
               '</div>' +
             '</div>'
-          : '<div class="bld-foot"><button type="button" class="linkbtn add-unit-btn" data-act="add-unit-open" data-key="' + esc(b.key) + '">+ 호수 추가</button></div>') +
+          : (canEdit
+              ? '<div class="bld-foot"><button type="button" class="linkbtn add-unit-btn" data-act="add-unit-open" data-key="' + esc(b.key) + '">+ 호수 추가</button></div>'
+              : '')) +
       '</div>';
     }
     function renderCard() {
@@ -3683,6 +4214,7 @@
               '<span class="pub-count">방문 ' + it.count + '회</span></span>' +
             '<span class="pub-meta">' + meta + '</span>' +
           '</button>' +
+          pubPermRowHtml(it.name) +
           '<div class="pub-foot">' +
             '<button type="button" class="btn-soft" data-pub-edit="' + esc(it.name) + '">이름 수정</button>' +
             '<button type="button" class="btn-soft pdel" data-pub-del="' + esc(it.name) + '">삭제</button>' +
@@ -3737,7 +4269,15 @@
         const pubs = getPublishers();
         if (pubs.indexOf(oldName) < 0) { closeSheet(); toast('이미 명단에 없는 전도인이에요'); renderPublishersPage(); return; }
         if (pubs.indexOf(v) >= 0) { showErr('이미 명단에 있는 이름이에요.'); return; }
+        const oldPerm = (typeof cloudAdmin === 'function' && cloudAdmin()) ? pubPermOf(oldName) : null;
         savePublishers(pubs.map(function (p) { return p === oldName ? v : p; }));
+        if (oldPerm && (oldPerm.canEdit || oldPerm.canLead) && typeof cloudRpc === 'function') {
+          cloud.chain = cloud.chain.then(function () {
+            return cloudRpc('admin_set_publisher_perms', { p_code: cloud.code, p_name: v, p_can_edit: oldPerm.canEdit, p_can_lead: oldPerm.canLead });
+          }).then(function (res) {
+            if (res && res.ok === true) { cloud.adminPerms = cloud.adminPerms || {}; cloud.adminPerms[v] = { canEdit: !!res.canEdit, canLead: !!res.canLead }; delete cloud.adminPerms[oldName]; }
+          }).catch(function () {});
+        }
         closeSheet();
         renderPublisherList();
         renderPublishersPage();
@@ -4100,6 +4640,7 @@
       toast('구역 ' + (res.created + res.updated) + '개 · 세대 ' + res.units + '개를 불러왔어요');
     }
     function renderManage() {
+      renderThemePickers();
       const settings = getSettings();
       $('congInput').value = settings.congregation || '우리 회중';
       renderPublisherList();
@@ -4254,6 +4795,10 @@
       const act = el.dataset.act;
       const zone = loadZone(state.selectedZoneId);
       if (!zone) return;
+      if ((act === 'add-unit-open' || act === 'add-unit-save' || act === 'save-unit' || act === 'delete-unit' || act === 'delete-unit-confirm') && !canEditNow()) {
+        toast('방문 상태만 바꿀 수 있어요 · 구역수정 권한이 없어요');
+        return;
+      }
       if (act === 'open-editor') {
         if (cloudPub()) { toast('전도인 화면에서는 구역을 편집할 수 없어요. 관리자 모드에서 편집해 주세요.'); return; }
         state.editorZoneId = zone.id;
@@ -4596,6 +5141,7 @@
       el.hidden = !text;
     }
     function renderEntry() {
+      renderThemePickers();
       const sub = $('entrySub');
       if (sub) sub.textContent = '- ' + congregationLabel() + ' -';
       const dl = $('entryPubList');
@@ -4660,10 +5206,14 @@
     }
     function enterEntry(focus) {
       state.entryOpen = true;
+      LEAD.cardOpen = false;
+      LEAD.active = false;
+      try { document.body.classList.remove('lead-only'); } catch (e) {}
       const ev = $('entryView'); if (ev) ev.hidden = false;
       const app = $('app'); if (app) app.hidden = true;
       const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = true;
-      const numEl = $('entryNumber'); if (numEl) numEl.value = '';
+      const numEl = $('entryNumber');
+      if (numEl) { let zp = ''; try { zp = urlParam(location.search, 'zone'); } catch (e) {} numEl.value = zp ? normZoneNumber(zp) : ''; }
       renderEntry();
       try { window.scrollTo(0, 0); } catch (e) {}
       if (focus) {
@@ -4743,6 +5293,7 @@
         entrySetRaw(CLOUD.congKey, res.congregation || '');
         const zone = normalizeZone(res.zone, res.zone && res.zone.id);
         cloud.mode = 'pub'; cloud.publisher = pubName; cloud.code = ''; cloud.adminReady = false;
+        cloud.canEdit = res.canEdit !== false; cloud.canLead = !!res.canLead;
         cloud.pubPending = null; if (cloud.pubTimer) { clearTimeout(cloud.pubTimer); cloud.pubTimer = null; }
         VStore.replaceAll([
           [SETTINGS_KEY, JSON.stringify({ congregation: res.congregation || '우리 회중', congregationName: res.congregation || '우리 회중' })],
@@ -4830,9 +5381,12 @@
     function renderCardHomeBar() {
       const el = $('cardHomeBar'); if (!el) return;
       const cp = getCurrentPublisher();
+      const inLeadCard = (LEAD.cardOpen && LEAD.active);
+      const pubMode = isPubEntry();
+      const permPill = pubMode ? '<span class="perm-pill' + (canEditNow() ? ' on' : '') + '">' + (canEditNow() ? '구역수정 권한' : '방문 상태만') + '</span>' : '';
       el.innerHTML =
-        '<button type="button" class="btn-soft sm" data-cardhome="1"><svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>홈</button>' +
-        '<span class="card-who' + (cp ? '' : ' off') + '">' + (cp ? '전도인 <b>' + esc(cp) + '</b>' : '전도인 미입장') + '</span>' +
+        '<button type="button" class="btn-soft sm" data-cardhome="1"><svg class="glyph' + (inLeadCard ? ' rot' : '') + '" aria-hidden="true"><use href="#glyph-home"></use></svg>' + (inLeadCard ? '인도자 목록' : '홈') + '</button>' +
+        '<span class="card-who' + (cp ? '' : ' off') + '">' + (cp ? '전도인 <b>' + esc(cp) + '</b>' : '전도인 미입장') + permPill + '</span>' +
         (cloudActive() ? '<span class="cloud-pill rt-pill" id="rtBadge" data-rt="' + esc(RT.status) + '"' + (RT.status === 'off' ? ' hidden' : '') + '>' + esc(rtBadgeText()) + '</span>' : '');
     }
 
@@ -4845,12 +5399,13 @@
       else if (state.tab === 'status') renderStatus();
       else if (state.tab === 'publishers') renderPublishersPage();
       else if (state.tab === 'manage') renderManage();
+      else if (state.tab === 'lead') renderLeadView();
     }
     function switchTab(tab) {
-      if (['zones', 'card', 'status', 'publishers', 'manage'].indexOf(tab) < 0) tab = 'zones';
+      if (['zones', 'card', 'status', 'publishers', 'manage', 'lead'].indexOf(tab) < 0) tab = 'zones';
       if (cloudPub()) tab = 'card';
       state.tab = tab; sset('jwt_tab', tab);
-      ['zones', 'card', 'status', 'publishers', 'manage'].forEach(function (t) {
+      ['zones', 'card', 'status', 'publishers', 'manage', 'lead'].forEach(function (t) {
         const v = $('view-' + t);
         if (v) v.hidden = (t !== tab);
       });
@@ -4859,6 +5414,11 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      if (typeof cloudAdmin === 'function' && cloudAdmin()) {
+        if (tab === 'lead') { LEAD.fromRemote = false; LEAD.name = '관리자'; LEAD.active = true; LEAD.cardOpen = false; }
+        else { LEAD.active = false; LEAD.cardOpen = false; }
+      }
+      updateTabbar();
       renderTopSub();
       renderSampleBanner();
       if (tab === 'manage') ensureEditorLoaded();
@@ -4871,6 +5431,7 @@
         b.addEventListener('click', function () { switchTab(b.dataset.tab); });
       });
       $('clearSampleBtn').addEventListener('click', onClearSample);
+      ['themeGrid', 'entryPalette', 'leadGatePalette'].forEach(function (pid) { const el = $(pid); if (el) el.addEventListener('click', onThemePick); });
       $('groupChips').addEventListener('click', function (e) {
         const b = e.target.closest('[data-groupf]'); if (!b) return;
         state.group = b.dataset.groupf; renderGroupChips(); refreshZones(true);
@@ -4951,6 +5512,7 @@
         }
       });
       $('view-card').addEventListener('input', function (e) {
+        if (!canEditNow()) return;
         const t = e.target;
         if (t && t.dataset && t.dataset.uf === 'memo' && t.dataset.uid) {
           const zone = loadZone(state.selectedZoneId); if (!zone) return;
@@ -5013,6 +5575,7 @@
       });
       $('cardHomeBar').addEventListener('click', function (e) {
         const b = e.target.closest('[data-cardhome]'); if (!b) return;
+        if (LEAD.active && LEAD.cardOpen) { backToLead(); return; }
         enterEntry(true);
       });
       // manage
@@ -5094,6 +5657,10 @@
         renderPublisherCards(ov);
       });
       $('pubCards').addEventListener('click', function (e) {
+        const pe = e.target.closest('[data-perm-edit]');
+        if (pe) { togglePublisherPerm(pe.dataset.permEdit, 'canEdit'); return; }
+        const pl = e.target.closest('[data-perm-lead]');
+        if (pl) { togglePublisherPerm(pl.dataset.permLead, 'canLead'); return; }
         const edit = e.target.closest('[data-pub-edit]');
         if (edit) { openPublisherRename(edit.dataset.pubEdit); return; }
         const del = e.target.closest('[data-pub-del]');
@@ -5116,6 +5683,21 @@
         $('resetConfirm').hidden = true; $('resetBtn').hidden = false;
         resetAll();
       });
+      // v13: 인도자
+      $('leadGateBtn').addEventListener('click', submitLeadGate);
+      $('leadNameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitLeadGate(); } });
+      $('leadNameInput').addEventListener('input', function () { const el = $('leadGateError'); if (el && !el.hidden) setLeadGateError(''); });
+      $('leadGateBackBtn').addEventListener('click', exitLeadGate);
+      $('leadExitBtn').addEventListener('click', exitLeadScreen);
+      $('leadSortRow').addEventListener('click', function (e) { const b = e.target.closest('[data-lead-sort]'); if (!b) return; LEAD.sort = b.dataset.leadSort; renderLeadList(); });
+      $('leadRoundRow').addEventListener('click', function (e) { const b = e.target.closest('[data-lead-round]'); if (!b) return; LEAD.round = b.dataset.leadRound; renderLeadList(); });
+      $('leadTypeRow').addEventListener('click', function (e) { const b = e.target.closest('[data-lead-type]'); if (!b) return; LEAD.type = b.dataset.leadType; renderLeadList(); });
+      $('leadGroupTabs').addEventListener('click', function (e) { const b = e.target.closest('[data-lead-group]'); if (!b) return; LEAD.group = b.dataset.leadGroup; renderLeadList(); });
+      $('leadSearch').addEventListener('input', function (e) { LEAD.search = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(renderLeadList, 120); });
+      $('leadList').addEventListener('click', function (e) {
+        const k = e.target.closest('[data-lead-kakao]'); if (k) { e.stopPropagation(); leadCopyLink(k.dataset.leadKakao, k.dataset.leadName || ''); return; }
+        const o = e.target.closest('[data-lead-open]'); if (o) { openLeadCard(o.dataset.leadOpen); return; }
+      });
       $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeSheet(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
       // v12: 실시간 동기화 — 입력이 끝나면 보류한 변경 반영, 화면 복귀/온라인 시 놓친 변경 따라잡기
@@ -5125,6 +5707,7 @@
     }
 
     async function init() {
+      applyTheme(getTheme());
       VStore.onError = function (msg) { try { toast(msg); } catch (e) {} };
       try { VStore.boot(); } catch (e) {}
       const bootState = await Promise.race([
@@ -5146,7 +5729,10 @@
         }
         const bootElC = $('boot'); if (bootElC) bootElC.hidden = true;
         registerSW();
-        enterEntry(false);
+        let wantLeadC = false;
+        try { wantLeadC = urlWantsLead(location.search, location.hash); } catch (e) {}
+        if (wantLeadC) openLeadGate();
+        else enterEntry(false);
         return;
       }
       ensureSeeded();
@@ -5166,8 +5752,11 @@
       state.tab = ['zones', 'card', 'status', 'publishers', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones';
       state.zoneView = sget('jwt_zview', 'list') === 'map' ? 'map' : 'list';
       let wantEntry = getEntryDefault();
-      try { if (urlWantsEntry(location.search, location.hash)) wantEntry = true; } catch (e) {}
-      if (wantEntry) {
+      let wantLead = false;
+      try { if (urlWantsEntry(location.search, location.hash)) wantEntry = true; wantLead = urlWantsLead(location.search, location.hash); } catch (e) {}
+      if (wantLead) {
+        openLeadGate();
+      } else if (wantEntry) {
         enterEntry(false);
       } else {
         switchTab(state.tab);
@@ -5221,6 +5810,15 @@
       _rt: RT, _cloud: cloud, cloudClientId: cloudClientId, rtBadgeText: rtBadgeText,
       rtOnSignal: rtOnSignal, rtHandleMessage: rtHandleMessage, rtApplyRemoteZone: rtApplyRemoteZone,
       rtIsEditing: rtIsEditing, rtFlushPending: rtFlushPending, rtPublish: rtPublish, rtZonesEqual: rtZonesEqual, rtRefetchNow: rtRefetchNow, rtSubscribe: rtSubscribe,
+      THEMES: THEMES, THEME_KEY: THEME_KEY, getTheme: getTheme, applyTheme: applyTheme, renderThemePickers: renderThemePickers,
+      LEAD: LEAD, LEAD_SORTS: LEAD_SORTS, LEAD_ROUNDS: LEAD_ROUNDS, LEAD_TYPES: LEAD_TYPES, LEAD_GROUPS: LEAD_GROUPS,
+      leadFilterZones: leadFilterZones, leadZoneSummary: leadZoneSummary, leadZoneCardHtml: leadZoneCardHtml, leadGroupKey: leadGroupKey,
+      leadShareUrl: leadShareUrl, leadCopyLink: leadCopyLink, urlWantsLead: urlWantsLead, urlParam: urlParam, canEditNow: canEditNow,
+      pubPermRowHtml: pubPermRowHtml, pubPermOf: pubPermOf, updateTabbar: updateTabbar, leadTabAllowed: leadTabAllowed,
+      unitRowHtml: unitRowHtml, buildingHtml: buildingHtml, renderCard: renderCard, renderLeadView: renderLeadView, openLeadGate: openLeadGate,
+      submitLeadGate: submitLeadGate, openLeadCard: openLeadCard, backToLead: backToLead, exitLeadScreen: exitLeadScreen, exitLeadGate: exitLeadGate,
+      renderLeadList: renderLeadList, renderLeadFilters: renderLeadFilters, enterEntry: enterEntry, leaveEntry: leaveEntry, switchTab: switchTab,
+      renderPublisherCards: renderPublisherCards, renderPublishersPage: renderPublishersPage, renderEntry: renderEntry, togglePublisherPerm: togglePublisherPerm,
       _jget: jget, _jset: jset, _listKeys: listKeys
     };
     if (typeof window !== 'undefined') window.JWT = JWT;
