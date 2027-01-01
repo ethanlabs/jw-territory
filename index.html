@@ -483,6 +483,11 @@
     .cloud-hide { display: none !important; }
     .cloud-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e8f3ee; color: #1c6b46; border: 1px solid #b9dfcb; margin-left: 6px; vertical-align: middle; }
     .cloud-pub .cloud-pill { background: #eef2ff; color: #3743a8; border-color: #c7cffb; }
+    .rt-pill { white-space: nowrap; }
+    .rt-pill[data-rt="live"] { background: #e8f3ee; color: #1c6b46; border-color: #b9dfcb; }
+    .rt-pill[data-rt="connecting"], .rt-pill[data-rt="reconnecting"] { background: #fff7e6; color: #8a5a00; border-color: #f0d59a; }
+    .rt-pill[data-rt="offline"] { background: #fdecec; color: #8a1f1f; border-color: #f0b6b6; }
+    .cloud-pub .rt-pill[data-rt="live"] { background: #eef2ff; color: #3743a8; border-color: #c7cffb; }
   </style>
 </head>
 <body>
@@ -822,8 +827,15 @@
     function uid(prefix) {
       return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
-    function naturalCompare(a, b) {
-      a = String(a == null ? '' : a); b = String(b == null ? '' : b);
+    function _basementInfo(s) {
+      // v12: 지하 / B1 · B01 류는 지하층으로 묶어 일반 층·호수보다 먼저 정렬한다.
+      const m1 = /^\s*지하\s*(\d+)?\s*(층)?\s*/.exec(s);
+      if (m1) return { num: m1[1] ? parseInt(m1[1], 10) : 0, rest: s.slice(m1[0].length) };
+      const m2 = /^\s*[Bb]\s*0*(\d+)\s*/.exec(s);
+      if (m2) return { num: parseInt(m2[1], 10), rest: s.slice(m2[0].length) };
+      return null;
+    }
+    function _naturalTokenCmp(a, b) {
       const ax = a.match(/(\d+|\D+)/g) || []; const bx = b.match(/(\d+|\D+)/g) || [];
       const n = Math.max(ax.length, bx.length);
       for (let i = 0; i < n; i++) {
@@ -840,6 +852,18 @@
         }
       }
       return 0;
+    }
+    function naturalCompare(a, b) {
+      a = String(a == null ? '' : a); b = String(b == null ? '' : b);
+      const ba = _basementInfo(a), bb = _basementInfo(b);
+      if (ba || bb) {
+        if (ba && !bb) return -1;
+        if (!ba && bb) return 1;
+        if (ba.num !== bb.num) return ba.num - bb.num;
+        const d = _naturalTokenCmp(ba.rest, bb.rest);
+        if (d) return d;
+      }
+      return _naturalTokenCmp(a, b);
     }
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
     function str(v) { return String(v == null ? '' : v); }
@@ -1227,15 +1251,27 @@
       adminRecords: null,
       adminPubs: null,
       adminGroups: null,
-      adminSettings: null
+      adminSettings: null,
+      clientId: ''
     };
+    function cloudClientId() {
+      if (cloud.clientId) return cloud.clientId;
+      let v = '';
+      try { v = sessionStorage.getItem('jwt_client_id') || ''; } catch (e) {}
+      if (!v) {
+        v = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        try { sessionStorage.setItem('jwt_client_id', v); } catch (e) {}
+      }
+      cloud.clientId = v;
+      return v;
+    }
     function cloudActive() { return VStore.mode() === 'cloud'; }
     function cloudPub() { return cloudActive() && cloud.mode === 'pub'; }
     function cloudAdmin() { return cloudActive() && cloud.mode === 'admin' && cloud.adminReady; }
     async function cloudRpc(name, args) {
       const r = await fetch(CLOUD.url + '/rest/v1/rpc/' + name, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': CLOUD.key, 'Authorization': 'Bearer ' + CLOUD.key },
+        headers: { 'Content-Type': 'application/json', 'apikey': CLOUD.key, 'Authorization': 'Bearer ' + CLOUD.key, 'x-jwt-client': cloudClientId() },
         body: JSON.stringify(args || {})
       });
       let j = null;
@@ -1328,6 +1364,7 @@
           toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요');
         });
       });
+      cloud.chain = cloud.chain.then(function () { try { rtPublish('set_unit'); } catch (e) {} });
     }
     function cloudPubFlush() {
       if (cloud.pubTimer) { clearTimeout(cloud.pubTimer); cloud.pubTimer = null; }
@@ -1345,6 +1382,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast(zone.round + '회차 완료를 기록했어요');
+        rtPublish('complete_zone');
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1356,6 +1394,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast('완료를 되돌렸어요');
+        rtPublish('reopen_zone');
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1367,6 +1406,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast(res.zone.round + '회차를 시작했어요');
+        rtPublish('new_round');
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1397,6 +1437,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast('호수를 추가했어요');
+        rtPublish('add_unit');
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1421,6 +1462,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast('호수 정보를 저장했어요');
+        rtPublish('update_unit');
         return true;
       } catch (e) { rollback(); toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1435,6 +1477,7 @@
         cloudApplyZone(normalizeZone(res.zone, res.zone.id));
         renderCard(); renderSampleBanner();
         toast('호수를 삭제했어요');
+        rtPublish('delete_unit');
         return true;
       } catch (e) { toast('서버에 저장하지 못했어요. 잠시 후 다시 시도해 주세요'); return false; }
     }
@@ -1447,6 +1490,7 @@
           return cloudRpc('admin_save_zone', { p_code: cloud.code, p_zone: copy });
         }).then(function (res) {
           if (res && res.ok === false && res.error === 'bad_code') toast('관리자 인증이 만료됐어요. 다시 인증해 주세요');
+          else if (res && res.ok === true) { try { rtPublish('admin_save_zone', copy.number); } catch (e) {} }
         }).catch(function () { toast('서버에 구역을 저장하지 못했어요'); });
       }, 700);
     }
@@ -1589,6 +1633,286 @@
         showErr('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
         return false;
       } finally { cloud.busy = false; }
+    }
+
+    /* ============================================================
+       v12: 실시간 동기화 — Supabase Realtime Broadcast(공개 채널)
+       · 테이블 RLS/권한은 그대로 두고, 변경 알림({zone_no, op, ts, client_id})만 주고받는다.
+       · 신호를 받으면 기존 RPC(pub_get_zone_card / admin_get_zone)로 그 구역만 다시 읽어 맞춘다.
+       ============================================================ */
+    const RT = {
+      ws: null, zoneNo: '', topic: '', joined: false,
+      ref: 0, joinRef: 0, hbTimer: null, retryTimer: null, retryMs: 1000,
+      pollTimer: null, fetchTimer: null, fetchQueued: false, queuedSilent: true,
+      fetching: false, pendingZone: null, stale: false, silentFetch: true,
+      status: 'off', connectedOnce: false, lastToastAt: 0
+    };
+    function rtBadgeText() {
+      const pre = cloudAdmin() ? '관리자 · ' : '';
+      if (RT.status === 'live') return pre + '● 실시간';
+      if (RT.status === 'connecting') return pre + '○ 연결 중…';
+      if (RT.status === 'reconnecting') return pre + '○ 재연결 중…';
+      if (RT.status === 'offline') return pre + '○ 오프라인';
+      return pre;
+    }
+    function rtUpdateBadge() {
+      const el = $('rtBadge'); if (!el) return;
+      el.textContent = rtBadgeText();
+      el.setAttribute('data-rt', RT.status);
+      el.hidden = !cloudActive() || RT.status === 'off';
+      if (el.classList) el.classList.toggle('rt-off', RT.status === 'offline' || RT.status === 'reconnecting');
+    }
+    function rtSetStatus(st) { RT.status = st; rtUpdateBadge(); }
+    function rtUrl() {
+      const base = String(CLOUD.url || '').replace(/^http/i, 'ws');
+      return base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CLOUD.key) + '&vsn=1.0.0';
+    }
+    function rtViewingCard() {
+      if (!cloudActive()) return false;
+      if (cloudPub()) return !state.entryOpen;
+      if (cloudAdmin()) return state.tab === 'card' && !state.entryOpen;
+      return false;
+    }
+    function rtIsEditing() {
+      try {
+        const ae = document.activeElement;
+        if (!ae || !ae.tagName) return false;
+        const tag = String(ae.tagName).toUpperCase();
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+        if (ae.closest && (ae.closest('#cardBuildings') || ae.closest('#cardTop'))) return true;
+        return false;
+      } catch (e) { return false; }
+    }
+    function rtClearTimers() {
+      if (RT.hbTimer) { clearInterval(RT.hbTimer); RT.hbTimer = null; }
+      if (RT.pollTimer) { clearInterval(RT.pollTimer); RT.pollTimer = null; }
+      if (RT.retryTimer) { clearTimeout(RT.retryTimer); RT.retryTimer = null; }
+      if (RT.fetchTimer) { clearTimeout(RT.fetchTimer); RT.fetchTimer = null; }
+    }
+    function rtStop() {
+      RT.zoneNo = ''; RT.topic = ''; RT.joined = false;
+      rtClearTimers();
+      if (RT.ws) {
+        const ws = RT.ws; RT.ws = null;
+        try { ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null; ws.close(); } catch (e) {}
+      }
+      RT.connectedOnce = false; RT.retryMs = 1000;
+      rtSetStatus('off');
+    }
+    function rtSendRaw(obj) {
+      if (!RT.ws || RT.ws.readyState !== 1) return false;
+      try { RT.ws.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
+    }
+    function rtJoin() {
+      if (!RT.topic) return;
+      RT.joinRef = ++RT.ref;
+      const ok = rtSendRaw({
+        topic: RT.topic, event: 'phx_join',
+        payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [] }, access_token: CLOUD.key },
+        ref: String(RT.joinRef), join_ref: String(RT.joinRef)
+      });
+      if (!ok) rtScheduleReconnect();
+    }
+    function rtOpen() {
+      if (typeof WebSocket === 'undefined') { rtSetStatus('offline'); return; }
+      if (RT.ws && (RT.ws.readyState === 0 || RT.ws.readyState === 1)) return;
+      let ws;
+      try { ws = new WebSocket(rtUrl()); } catch (e) { rtScheduleReconnect(); return; }
+      RT.ws = ws;
+      rtSetStatus(RT.connectedOnce ? 'reconnecting' : 'connecting');
+      ws.onopen = function () {
+        if (RT.ws !== ws) return;
+        RT.retryMs = 1000;
+        rtJoin();
+        if (RT.hbTimer) clearInterval(RT.hbTimer);
+        RT.hbTimer = setInterval(function () {
+          rtSendRaw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++RT.ref) });
+        }, 25000);
+      };
+      ws.onmessage = function (ev) {
+        if (RT.ws !== ws) return;
+        let msg = null; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        rtHandleMessage(msg);
+      };
+      ws.onerror = function () {};
+      ws.onclose = function () {
+        if (RT.ws !== ws) return;
+        RT.ws = null; RT.joined = false;
+        if (RT.hbTimer) { clearInterval(RT.hbTimer); RT.hbTimer = null; }
+        if (!RT.zoneNo) { rtSetStatus('off'); return; }
+        rtScheduleReconnect();
+      };
+    }
+    function rtScheduleReconnect() {
+      if (!RT.zoneNo) return;
+      rtSetStatus(RT.connectedOnce ? 'reconnecting' : 'offline');
+      if (RT.retryTimer) return;
+      const delay = RT.retryMs;
+      RT.retryMs = Math.min(Math.round(RT.retryMs * 1.7), 15000);
+      RT.retryTimer = setTimeout(function () {
+        RT.retryTimer = null;
+        if (!RT.zoneNo) return;
+        rtOpen();
+      }, delay);
+    }
+    function rtHandleMessage(msg) {
+      if (!msg || !msg.event) return;
+      if (msg.event === 'phx_reply') {
+        if (String(msg.ref) === String(RT.joinRef)) {
+          if (msg.payload && msg.payload.status === 'ok') {
+            RT.joined = true;
+            const was = RT.connectedOnce;
+            RT.connectedOnce = true;
+            rtSetStatus('live');
+            if (was || RT.stale) { RT.stale = false; rtRequestRefetch(0, true); }
+          } else {
+            rtScheduleReconnect();
+          }
+        }
+        return;
+      }
+      if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'zone_update') {
+        rtOnSignal(msg.payload.payload || {});
+        return;
+      }
+      if (msg.event === 'phx_error') { rtScheduleReconnect(); }
+    }
+    function rtOnSignal(payload) {
+      if (!payload || !RT.zoneNo) return;
+      if (String(payload.zone_no == null ? '' : payload.zone_no) !== String(RT.zoneNo)) return;
+      if (payload.client_id && payload.client_id === cloudClientId()) return;   // 내 저장의 에코는 무시
+      if (!rtViewingCard()) { RT.stale = true; return; }
+      rtRequestRefetch(260, false);
+    }
+    function rtPublish(op, zoneNo) {
+      const zn = String(zoneNo || cloud.zoneNo || RT.zoneNo || '');
+      if (!zn || zn !== String(cloud.zoneNo || RT.zoneNo || '')) return;
+      if (!RT.ws || RT.ws.readyState !== 1 || !RT.joined || !RT.topic) return;
+      rtSendRaw({
+        topic: RT.topic, event: 'broadcast',
+        payload: { type: 'broadcast', event: 'zone_update', payload: { zone_no: zn, op: op || 'update', ts: Date.now(), client_id: cloudClientId() } }
+      });
+    }
+    function rtRequestRefetch(delay, silent) {
+      if (!cloudActive() || !RT.zoneNo) return;
+      RT.silentFetch = !!silent;
+      if (RT.fetchTimer) clearTimeout(RT.fetchTimer);
+      RT.fetchTimer = setTimeout(function () {
+        RT.fetchTimer = null;
+        rtRefetchNow(RT.silentFetch);
+      }, delay || 0);
+    }
+    async function rtFetchZone() {
+      if (cloudPub()) {
+        await cloudPubFlush();
+        const res = await cloudRpc('pub_get_zone_card', { p_publisher: cloud.publisher, p_zone_no: RT.zoneNo });
+        if (!res || res.ok !== true) return null;
+        return normalizeZone(res.zone, res.zone && res.zone.id);
+      }
+      if (cloudAdmin()) {
+        const res = await cloudRpc('admin_get_zone', { p_code: cloud.code, p_zone_no: RT.zoneNo });
+        if (!res || res.ok !== true) {
+          if (res && res.error === 'bad_code') toast('관리자 인증이 만료됐어요. 다시 인증해 주세요');
+          return null;
+        }
+        return normalizeZone(res.zone, res.zone && res.zone.id);
+      }
+      return null;
+    }
+    function rtZonesEqual(a, b) {
+      try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+    }
+    async function rtRefetchNow(silent) {
+      if (!cloudActive() || !RT.zoneNo) return false;
+      if (RT.fetching) { RT.fetchQueued = true; RT.queuedSilent = !!silent; return false; }
+      RT.fetching = true;
+      const zoneNo = RT.zoneNo;
+      try {
+        const zone = await rtFetchZone();
+        if (!zone || RT.zoneNo !== zoneNo) return false;
+        const cur = loadZone(zone.id);
+        if (cur && rtZonesEqual(cur, zone)) { RT.pendingZone = null; return false; }
+        if (rtIsEditing()) { RT.pendingZone = zone; rtUpdateBadge(); return false; }
+        rtApplyRemoteZone(zone, !!silent);
+        return true;
+      } catch (e) { return false; }
+      finally {
+        RT.fetching = false;
+        if (RT.fetchQueued) {
+          RT.fetchQueued = false;
+          const s = RT.queuedSilent;
+          setTimeout(function () { rtRefetchNow(s); }, 120);
+        }
+      }
+    }
+    function rtApplyRemoteZone(zone, silent) {
+      RT.pendingZone = null;
+      if (cloudPub()) cloudApplyZone(zone);
+      else VStore.setItem(ZONE_PREFIX + zone.id, JSON.stringify(zone));
+      if (!rtViewingCard()) { RT.stale = true; return; }
+      renderSampleBanner();
+      renderCard();
+      if (!silent) {
+        const now = Date.now();
+        if (now - RT.lastToastAt > 6000) {
+          RT.lastToastAt = now;
+          toast('다른 기기에서 변경되어 최신 상태로 맞췄어요');
+        }
+      }
+    }
+    function rtFlushPending() {
+      if (!RT.pendingZone || rtIsEditing()) return;
+      const z = RT.pendingZone;
+      const cur = loadZone(z.id);
+      if (cur && rtZonesEqual(cur, z)) { RT.pendingZone = null; return; }
+      rtApplyRemoteZone(z, false);
+    }
+    function rtStartPolling() {
+      if (RT.pollTimer) return;
+      RT.pollTimer = setInterval(function () {
+        if (!cloudActive() || !RT.zoneNo) return;
+        try { if (document.visibilityState === 'hidden') return; } catch (e) {}
+        if (!rtViewingCard() || rtIsEditing()) return;
+        rtRequestRefetch(0, true);
+      }, 50000);
+    }
+    function rtSubscribe(zoneNo) {
+      if (!cloudActive() || !zoneNo) { if (RT.zoneNo) rtStop(); return; }
+      zoneNo = String(zoneNo);
+      rtStartPolling();
+      if (RT.zoneNo === zoneNo && RT.ws && (RT.ws.readyState === 0 || RT.ws.readyState === 1)) { rtUpdateBadge(); return; }
+      const oldTopic = RT.topic;
+      RT.zoneNo = zoneNo;
+      RT.topic = 'realtime:zone:' + zoneNo;
+      RT.joined = false;
+      if (RT.ws && RT.ws.readyState === 1) {
+        if (oldTopic && oldTopic !== RT.topic) rtSendRaw({ topic: oldTopic, event: 'phx_leave', payload: {}, ref: String(++RT.ref) });
+        rtJoin();
+      } else if (!RT.ws || RT.ws.readyState > 1) {
+        if (RT.retryTimer) { clearTimeout(RT.retryTimer); RT.retryTimer = null; }
+        rtOpen();
+      }
+    }
+    function rtOnResume() {
+      if (!cloudActive() || !RT.zoneNo) return;
+      if (RT.ws && RT.ws.readyState === 1) {
+        if (RT.joined) rtRequestRefetch(0, true); else rtJoin();
+      } else {
+        if (RT.retryTimer) { clearTimeout(RT.retryTimer); RT.retryTimer = null; }
+        RT.retryMs = 1000;
+        rtOpen();
+      }
+    }
+    function rtAfterRenderCard(zone) {
+      if (!cloudActive()) return;
+      rtUpdateBadge();
+      if (cloudPub()) {
+        rtSubscribe(zone.number);
+      } else if (cloudAdmin()) {
+        if (state.tab === 'card' && !state.entryOpen) rtSubscribe(zone.number);
+      }
+      if (RT.stale && rtViewingCard() && !rtIsEditing()) { RT.stale = false; rtRequestRefetch(150, true); }
+      if (RT.pendingZone && !rtIsEditing()) setTimeout(rtFlushPending, 0);
     }
 
     const DEFAULT_GROUPS = ['상가', '화', '수', '목', '토', '일', '아파트', '편지', '전화', '비공식', '편의점'];
@@ -1751,6 +2075,44 @@
       const total = (zone.units || []).length;
       return { met: met, absent: absent, banned: banned, unvisited: unvisited, memo: memo, total: total, pct: total ? Math.round(met * 100 / total) : 0 };
     }
+    function cmpUnitNatural(a, b) {
+      return naturalCompare(a && a.detail, b && b.detail) || naturalCompare(a && a.id, b && b.id);
+    }
+    function sortBuildingUnits(units) {
+      return (units || []).slice().sort(cmpUnitNatural);
+    }
+    function sortUnitRunInZone(zone, unitId) {
+      // v12: 같은 건물이 연속으로 놓인 블록(run) 안에서만 호수를 자연순으로 재정렬한다.
+      // 건물 간 순서(원본 동선 순서)는 그대로 둔다.
+      const units = (zone && zone.units) || [];
+      let i = units.findIndex(function (u) { return u.id === unitId; });
+      if (i < 0) return false;
+      const key = bkey(units[i]);
+      let l = i, r = i;
+      while (l > 0 && bkey(units[l - 1]) === key) l--;
+      while (r < units.length - 1 && bkey(units[r + 1]) === key) r++;
+      const slice = units.slice(l, r + 1).sort(cmpUnitNatural);
+      let changed = false;
+      for (let k = 0; k < slice.length; k++) { if (units[l + k] !== slice[k]) { changed = true; break; } }
+      if (changed) { for (let k = 0; k < slice.length; k++) units[l + k] = slice[k]; }
+      return changed;
+    }
+    function sortZoneRuns(zone) {
+      // v12: 구역 전체에서 연속된 같은 건물(run)마다 호수만 자연순 정렬(건물 순서 불변).
+      const units = (zone && zone.units) || [];
+      if (!units.length) return false;
+      let changed = false;
+      let l = 0;
+      while (l < units.length) {
+        let r = l;
+        const key = bkey(units[l]);
+        while (r + 1 < units.length && bkey(units[r + 1]) === key) r++;
+        const slice = units.slice(l, r + 1).sort(cmpUnitNatural);
+        for (let k = 0; k < slice.length; k++) { if (units[l + k] !== slice[k]) { units[l + k] = slice[k]; changed = true; } }
+        l = r + 1;
+      }
+      return changed;
+    }
     function groupBuildings(zone) {
       const map = new Map();
       (zone.units || []).forEach(function (u) {
@@ -1759,6 +2121,8 @@
         map.get(key).units.push(u);
       });
       const arr = Array.from(map.values());
+      // v12: 건물 간 순서는 들어온 순서(원본 동선 순서) 그대로, 건물 안 호수만 자연순으로 보여 준다.
+      arr.forEach(function (b) { b.units = sortBuildingUnits(b.units); });
       return arr;
     }
     function setUnitState(zone, unitId, s, opts) {
@@ -1805,6 +2169,7 @@
       let idx = -1;
       for (let i = 0; i < units.length; i++) { if (bkey(units[i]) === b.key) idx = i; }
       if (idx >= 0) units.splice(idx + 1, 0, nu); else units.push(nu);
+      sortUnitRunInZone(zone, nu.id);
       saveZone(zone);
       return nu;
     }
@@ -1815,6 +2180,7 @@
       if (!u) return null;
       u.detail = left40(detail);
       if (memo !== null && memo !== undefined) u.memo = str(memo).trim().slice(0, 200);
+      sortUnitRunInZone(zone, unitId);
       saveZone(zone);
       return u;
     }
@@ -3094,6 +3460,7 @@
           '<button type="button" class="btn-soft grow" data-act="undo-zone"' + (zone.status !== '완료' ? ' disabled' : '') + '>미완료</button>' +
         '</div>';
       applyCardFocus(zone);
+      rtAfterRenderCard(zone);
     }
 
     /* ---------- status view ---------- */
@@ -4466,7 +4833,7 @@
       el.innerHTML =
         '<button type="button" class="btn-soft sm" data-cardhome="1"><svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>홈</button>' +
         '<span class="card-who' + (cp ? '' : ' off') + '">' + (cp ? '전도인 <b>' + esc(cp) + '</b>' : '전도인 미입장') + '</span>' +
-        (cloudActive() ? '<span class="cloud-pill">' + (cloudAdmin() ? '관리자 · 서버 실시간' : '서버 실시간') + '</span>' : '');
+        (cloudActive() ? '<span class="cloud-pill rt-pill" id="rtBadge" data-rt="' + esc(RT.status) + '"' + (RT.status === 'off' ? ' hidden' : '') + '>' + esc(rtBadgeText()) + '</span>' : '');
     }
 
     /* ============================================================
@@ -4751,6 +5118,10 @@
       });
       $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeSheet(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
+      // v12: 실시간 동기화 — 입력이 끝나면 보류한 변경 반영, 화면 복귀/온라인 시 놓친 변경 따라잡기
+      document.addEventListener('focusout', function () { if (RT.pendingZone) setTimeout(rtFlushPending, 120); });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') rtOnResume(); });
+      if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', rtOnResume);
     }
 
     async function init() {
@@ -4822,6 +5193,7 @@
       groupBuildings: groupBuildings, cycleUnit: cycleUnit, setUnitState: setUnitState, toggleBuilding: toggleBuilding,
       materializeBuilding: materializeBuilding, completeZone: completeZone, reopenZone: reopenZone, startNewRound: startNewRound,
       addUnitToBuilding: addUnitToBuilding, updateUnitDetailLocal: updateUnitDetailLocal, deleteUnitLocal: deleteUnitLocal,
+      cmpUnitNatural: cmpUnitNatural, sortBuildingUnits: sortBuildingUnits, sortUnitRunInZone: sortUnitRunInZone, sortZoneRuns: sortZoneRuns,
       roundSummary: roundSummary, computeStats: computeStats, filterZones: filterZones, sortZones: sortZones,
       parseVisitorNames: parseVisitorNames, isPubVisitRecord: isPubVisitRecord, publisherOverview: publisherOverview, sortPublisherItems: sortPublisherItems,
       hasMapCoords: hasMapCoords, mapZoneLabel: mapZoneLabel, naverMapUrl: naverMapUrl,
@@ -4846,6 +5218,9 @@
       zoneMapPopupHtml: zoneMapPopupHtml, zoneMapTileUrl: zoneMapTileUrl, hlText: hlText, isearchRowHtml: isearchRowHtml,
       renderZones: renderZones, refreshZones: refreshZones, applyZoneViewVisibility: applyZoneViewVisibility,
       renderIntegratedSearch: renderIntegratedSearch, renderZoneMap: renderZoneMap, openZoneUnit: openZoneUnit, _state: state,
+      _rt: RT, _cloud: cloud, cloudClientId: cloudClientId, rtBadgeText: rtBadgeText,
+      rtOnSignal: rtOnSignal, rtHandleMessage: rtHandleMessage, rtApplyRemoteZone: rtApplyRemoteZone,
+      rtIsEditing: rtIsEditing, rtFlushPending: rtFlushPending, rtPublish: rtPublish, rtZonesEqual: rtZonesEqual, rtRefetchNow: rtRefetchNow, rtSubscribe: rtSubscribe,
       _jget: jget, _jset: jset, _listKeys: listKeys
     };
     if (typeof window !== 'undefined') window.JWT = JWT;
