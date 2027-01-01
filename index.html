@@ -3111,12 +3111,15 @@
     function leadCopyLink(number, name) {
       const url = leadShareUrl(number);
       const title = '전자구역카드 ' + number + (name ? ' · ' + name : '');
-      try {
-        if (typeof navigator !== 'undefined' && navigator.share) {
-          navigator.share({ title: title, text: title, url: url }).catch(function () {});
+      const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      // 휴대폰에서는 공유 시트(navigator.share)를, 데스크톱에서는 클립보드 복사를 우선한다.
+      if (mobile && typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          navigator.share({ title: title, text: title, url: url }).then(function () { toast('카카오톡 링크를 공유했어요'); }, function () { leadFallbackCopy(url); });
           return url;
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(function () { toast('카카오톡 링크를 복사했어요'); }, function () { leadFallbackCopy(url); });
