@@ -2829,7 +2829,7 @@
         return false;
       }
       try {
-        zoneMap = L.map('zoneMap', { zoomControl: true, attributionControl: true, preferCanvas: true });
+        zoneMap = L.map('zoneMap', { zoomControl: true, attributionControl: true });
         zoneMap.setView([37.4875, 126.9335], 14);
         zoneMapTiles = L.tileLayer(zoneMapTileUrl(), {
           minZoom: 11, maxZoom: 19,
