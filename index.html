@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="leaflet.css">
   <style>
     :root {
       --ground: #F6F7F9;
@@ -424,6 +425,46 @@
     .card-who.off { font-weight: 500; color: var(--faint); }
     .top-entry-btn { flex: 0 0 auto; }
 
+    /* v11: 구역 보기 전환(목록·지도) · 전체 구역지도 · 통합 구역검색 */
+    .viewsw { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--fill); padding: 4px; border-radius: 999px; margin-bottom: 10px; }
+    .viewsw-btn { min-height: 44px; padding: 0 22px; border-radius: 999px; font-size: 14.5px; font-weight: 700; color: var(--quiet); }
+    .viewsw-btn.active { background: var(--key); color: var(--on-key); }
+    .toolbtn { flex: 0 0 auto; min-height: 46px; padding: 0 14px; border-radius: 999px; background: var(--card); color: var(--quiet); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+    .toolbtn.active { background: var(--key); color: var(--on-key); }
+    .scopebar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; min-width: 0; }
+    .scopebar::-webkit-scrollbar { display: none; }
+    .isearch-info { font-size: 12.5px; color: var(--quiet); padding: 0 2px 8px; line-height: 1.5; }
+    .isr-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .isr-list > * { min-width: 0; }
+    .isr { display: block; width: 100%; text-align: left; background: var(--card); border-radius: 16px; padding: 12px 14px; color: var(--text); min-height: 64px; }
+    .isr-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .isr-zone { font-size: 13px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .isr-name { font-size: 13px; color: var(--quiet); font-weight: 600; min-width: 0; }
+    .isr-top .badge { margin-left: auto; }
+    .isr-addr { margin-top: 3px; font-size: 15px; font-weight: 700; }
+    .isr-sub { margin-top: 2px; font-size: 13px; color: var(--quiet); line-height: 1.45; }
+    .isr-sub b { color: var(--text); font-weight: 700; }
+    .isr mark { background: rgb(250 204 21 / .42); color: inherit; border-radius: 3px; padding: 0 1px; }
+    .zonemap { position: relative; z-index: 0; height: 60vh; min-height: 320px; max-height: 560px; border-radius: var(--r-card); overflow: hidden; background: var(--fill); }
+    .zonemap.leaflet-container { font-family: inherit; font-size: 13px; }
+    .zonemap .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+    .mapnote { font-size: 13px; line-height: 1.5; border-radius: 12px; padding: 10px 12px; background: var(--amber-soft); color: var(--amber); }
+    .maplegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--quiet); padding: 0 2px; }
+    .maplegend span { display: inline-flex; align-items: center; gap: 5px; }
+    .lgdot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background: #64748B; }
+    .lgdot.done { background: #0F6B3A; }
+    .lgdot.prog { background: #D97706; }
+    .lp-pop { min-width: 176px; color: #111214; }
+    .lp-pop .lp-title { font-size: 15px; font-weight: 800; line-height: 1.3; }
+    .lp-pop .lp-meta { font-size: 12.5px; color: #55585F; line-height: 1.45; margin-top: 2px; }
+    .lp-pop .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
+    .lp-pop .lp-open { min-height: 44px; padding: 0 14px; border-radius: 999px; background: #111214; color: #FFFFFF; font-size: 13px; font-weight: 700; }
+    .lp-pop .lp-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; font-size: 12.5px; font-weight: 700; color: #2E5A88; text-decoration: underline; text-underline-offset: 3px; }
+    .leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; }
+    .unit.unit-hl { animation: unithl 2.6s ease-out; }
+    @keyframes unithl { 0%, 70% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
+
     @media (min-width: 640px) {
       .overlay { align-items: center; }
       .sheet { border-radius: 24px; padding-bottom: 18px; max-height: 82vh; }
@@ -438,6 +479,7 @@
     body.cloud-pub .tabbar { display: none; }
     body.cloud-pub #view-card { padding-bottom: 28px; }
     body.cloud-pub .top-entry-btn { display: inline-flex; }
+    body.cloud-pub #zoneViewSwitch, body.cloud-pub #isearchToggle, body.cloud-pub #zoneMapWrap, body.cloud-pub #isearchPanel { display: none !important; }
     .cloud-hide { display: none !important; }
     .cloud-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e8f3ee; color: #1c6b46; border: 1px solid #b9dfcb; margin-left: 6px; vertical-align: middle; }
     .cloud-pub .cloud-pill { background: #eef2ff; color: #3743a8; border-color: #c7cffb; }
@@ -486,14 +528,19 @@
 
     <!-- 구역 -->
     <section id="view-zones" class="view">
+      <div class="viewsw" id="zoneViewSwitch" role="tablist" aria-label="구역 보기 방식">
+        <button type="button" class="viewsw-btn active" data-zview="list" role="tab" aria-selected="true">목록</button>
+        <button type="button" class="viewsw-btn" data-zview="map" role="tab" aria-selected="false">지도</button>
+      </div>
       <div class="chipscroll" id="groupChips" aria-label="그룹 필터"></div>
       <div class="chipscroll" id="stateChips" aria-label="상태 필터"></div>
-      <div class="toolrow">
+      <div class="toolrow" id="zoneToolRow">
         <div class="searchbox">
           <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
           <input id="searchInput" type="search" placeholder="번호 · 이름 · 주소 · 메모 검색" autocomplete="off" aria-label="구역 검색">
         </div>
-        <div class="selwrap tiny">
+        <button type="button" id="isearchToggle" class="toolbtn" aria-pressed="false" aria-label="통합 구역검색 켜기">통합</button>
+        <div class="selwrap tiny" id="sortWrap">
           <select id="sortSel" class="select" aria-label="정렬">
             <option value="번호순">번호순</option>
             <option value="최근순">최근순</option>
@@ -502,7 +549,18 @@
           <svg class="glyph selico" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
         </div>
       </div>
+      <div id="isearchPanel" hidden>
+        <div class="scopebar" id="isearchScope" aria-label="통합검색 범위"></div>
+        <div class="isearch-info" id="isearchInfo" aria-live="polite"></div>
+        <div class="isr-list" id="isearchResults"></div>
+      </div>
       <div id="zoneList" class="zone-list"></div>
+      <div id="zoneMapWrap" class="mapwrap" hidden>
+        <div id="zoneMap" class="zonemap" role="application" aria-label="전체 구역 지도"></div>
+        <div id="zoneMapNote" class="mapnote" hidden></div>
+        <div class="maplegend" id="zoneMapLegend" aria-label="지도 범례"></div>
+        <div class="hint" id="zoneMapMeta"></div>
+      </div>
       <button type="button" id="addZoneBtn" class="btn-key block"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>새 구역 추가</button>
     </section>
 
@@ -742,6 +800,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="leaflet.js"></script>
   <script>
   (function () {
     'use strict';
@@ -2347,6 +2406,11 @@
       stateFilter: '전체',
       sort: '번호순',
       search: '',
+      zoneView: 'list',
+      isearch: false,
+      isearchScope: '전체',
+      focusUnitId: null,
+      focusZoneId: null,
       memoFilter: '전체',
       editorZoneId: null,
       editorDraft: null,
@@ -2502,7 +2566,354 @@
       renderStateChips();
       $('sortSel').value = state.sort;
       if ($('searchInput').value !== state.search) $('searchInput').value = state.search;
+      applyZoneViewVisibility();
+      if (state.zoneView === 'map') renderZoneMap(false);
+      else if (state.isearch) renderIntegratedSearch();
+      else renderZoneList();
+    }
+
+    /* ---------- v11: 목록 | 지도 전환 · 전체 구역지도 · 통합 구역검색 ---------- */
+    function isPubEntry() { return typeof cloudPub === 'function' && cloudPub(); }
+    function fmtNum(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+    function applyZoneViewVisibility() {
+      const pub = isPubEntry();
+      if (pub) { state.zoneView = 'list'; state.isearch = false; }
+      const view = state.zoneView === 'map' ? 'map' : 'list';
+      const isMap = view === 'map';
+      const isSearch = !isMap && !!state.isearch;
+      const sw = $('zoneViewSwitch'); if (sw) sw.hidden = pub;
+      document.querySelectorAll('#zoneViewSwitch [data-zview]').forEach(function (b) {
+        const on = b.dataset.zview === view;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      const gc = $('groupChips'); if (gc) gc.hidden = isSearch;
+      const sc = $('stateChips'); if (sc) sc.hidden = isSearch;
+      const tr = $('zoneToolRow'); if (tr) tr.hidden = isMap;
+      const so = $('sortWrap'); if (so) so.hidden = isSearch;
+      const tg = $('isearchToggle');
+      if (tg) {
+        tg.hidden = pub;
+        tg.classList.toggle('active', isSearch);
+        tg.setAttribute('aria-pressed', isSearch ? 'true' : 'false');
+      }
+      const si = $('searchInput');
+      if (si) si.placeholder = isSearch ? '전체 세대 검색 (주소·건물·호수·메모)' : '번호 · 이름 · 주소 · 메모 검색';
+      const ip = $('isearchPanel'); if (ip) ip.hidden = !isSearch;
+      const zl = $('zoneList'); if (zl) zl.hidden = isMap || isSearch;
+      const mw = $('zoneMapWrap'); if (mw) mw.hidden = !isMap;
+      const az = $('addZoneBtn'); if (az) az.hidden = isMap || isSearch;
+    }
+
+    function refreshZones(fit) {
+      applyZoneViewVisibility();
+      if (state.zoneView === 'map') { renderZoneMap(fit === true); return; }
+      if (state.isearch) { renderIntegratedSearch(); return; }
       renderZoneList();
+    }
+
+    /* ---------- 통합 구역검색 ---------- */
+    const ISEARCH_SCOPES = ['전체', '주소·건물', '상호·호수', '메모'];
+    const ISEARCH_MAX = 100;
+    let _isIdx = null;
+
+    function getSearchIndex() {
+      if (_isIdx && _isIdx.rev === VStore.rev) return _isIdx;
+      const zones = sortZones(loadZones(), '번호순');
+      const items = [];
+      zones.forEach(function (z) {
+        const znum = str(z.number).toLowerCase();
+        const zname = str(z.name).toLowerCase();
+        const ztxt = ('구역 ' + znum + ' ' + zname).trim();
+        (z.units || []).forEach(function (u) {
+          const road = str(u.road).toLowerCase();
+          const num = str(u.num).toLowerCase();
+          const bld = str(u.building).toLowerCase();
+          const addr = (road + ' ' + num + ' ' + bld).replace(/\s+/g, ' ').trim();
+          items.push({
+            z: z, u: u,
+            ztxt: ztxt, addr: addr,
+            detail: str(u.detail).toLowerCase(),
+            memo: str(u.memo).toLowerCase(),
+            banned: !!(u.banned || u.state === 3)
+          });
+        });
+      });
+      _isIdx = { rev: VStore.rev, items: items, total: items.length, zoneCount: zones.length };
+      return _isIdx;
+    }
+    function isBanToken(t) {
+      return t === '방문금지' || t === '금지' || t === '방문금지구역' || t === 'banned' || t === 'ban';
+    }
+    function integratedSearch(rawQ, scope) {
+      const q = str(rawQ).trim().toLowerCase();
+      scope = ISEARCH_SCOPES.indexOf(scope) >= 0 ? scope : '전체';
+      const out = { q: q, scope: scope, total: 0, items: [], max: ISEARCH_MAX };
+      const idx = getSearchIndex();
+      out.scanned = idx.total;
+      if (!q) return out;
+      const toks = q.split(/\s+/).filter(Boolean);
+      const items = idx.items;
+      for (let i = 0; i < items.length; i++) {
+        const x = items[i];
+        let ok = true;
+        for (let k = 0; k < toks.length; k++) {
+          const t = toks[k];
+          const ban = isBanToken(t) && x.banned;
+          let hit;
+          if (scope === '주소·건물') hit = x.addr.indexOf(t) >= 0;
+          else if (scope === '상호·호수') hit = x.detail.indexOf(t) >= 0;
+          else if (scope === '메모') hit = x.memo.indexOf(t) >= 0 || ban;
+          else hit = x.ztxt.indexOf(t) >= 0 || x.addr.indexOf(t) >= 0 || x.detail.indexOf(t) >= 0 || x.memo.indexOf(t) >= 0 || ban;
+          if (!hit) { ok = false; break; }
+        }
+        if (!ok) continue;
+        out.total++;
+        if (out.items.length < ISEARCH_MAX) out.items.push(x);
+      }
+      return out;
+    }
+    function hlText(s, q) {
+      s = str(s);
+      const low = s.toLowerCase();
+      const toks = str(q).toLowerCase().split(/\s+/).filter(Boolean);
+      if (!low || !toks.length) return esc(s);
+      const marks = new Array(s.length);
+      for (let m = 0; m < s.length; m++) marks[m] = false;
+      let any = false;
+      toks.forEach(function (t) {
+        if (!t) return;
+        let from = 0;
+        while (from <= low.length - t.length) {
+          const j = low.indexOf(t, from);
+          if (j < 0) break;
+          for (let i = j; i < j + t.length && i < s.length; i++) { marks[i] = true; any = true; }
+          from = j + t.length;
+        }
+      });
+      if (!any) return esc(s);
+      let out = '', i = 0;
+      while (i < s.length) {
+        const mk = marks[i];
+        let j = i;
+        while (j < s.length && marks[j] === mk) j++;
+        const seg = esc(s.slice(i, j));
+        out += mk ? '<mark>' + seg + '</mark>' : seg;
+        i = j;
+      }
+      return out;
+    }
+    function renderScopeChips() {
+      const el = $('isearchScope'); if (!el) return;
+      el.innerHTML = ISEARCH_SCOPES.map(function (s) {
+        return '<button type="button" class="chip' + (state.isearchScope === s ? ' active' : '') + '" data-scopef="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('');
+    }
+    function isearchRowHtml(x, q) {
+      const z = x.z, u = x.u;
+      const addr = [u.road, u.num].filter(Boolean).join(' ') || '주소 없음';
+      const bld = str(u.building).trim();
+      const detail = str(u.detail).trim();
+      const memo = str(u.memo).trim();
+      return '<button type="button" class="isr" data-isr-zone="' + esc(z.id) + '" data-isr-unit="' + esc(u.id) + '">' +
+        '<div class="isr-top">' +
+          '<span class="isr-zone">구역 ' + esc(z.number || '–') + '</span>' +
+          '<span class="isr-name">' + hlText(z.name || '', q) + '</span>' +
+          (x.banned ? '<span class="badge ban">방문금지</span>' : '') +
+        '</div>' +
+        '<div class="isr-addr">' + hlText(addr, q) + (bld ? ' · ' + hlText(bld, q) : '') + '</div>' +
+        '<div class="isr-sub">' +
+          (detail ? '<b>' + hlText(detail, q) + '</b>' : '') +
+          (detail && memo ? ' · ' : '') +
+          (memo ? '메모 ' + hlText(memo, q) : '') +
+          (!detail && !memo ? '호수 정보 없음' : '') +
+        '</div>' +
+      '</button>';
+    }
+    function renderIntegratedSearch() {
+      renderScopeChips();
+      const info = $('isearchInfo');
+      const listEl = $('isearchResults');
+      if (!info || !listEl) return;
+      const q = str(state.search).trim();
+      const scope = state.isearchScope || '전체';
+      if (!q) {
+        const idx = getSearchIndex();
+        info.textContent = '검색어를 입력하면 구역 ' + fmtNum(idx.zoneCount) + '곳 · 세대 ' + fmtNum(idx.total) + '곳의 구역번호·구역명·주소·건물명·호수(상호)·메모에서 한 번에 찾아요.';
+        listEl.innerHTML = '';
+        return;
+      }
+      const res = integratedSearch(q, scope);
+      if (!res.total) {
+        info.textContent = '‘' + q + '’에 맞는 세대가 없어요. 범위를 바꾸거나 다른 검색어로 찾아보세요.';
+        listEl.innerHTML = '';
+        return;
+      }
+      const shown = res.items.length;
+      info.textContent = (res.total > shown
+        ? '총 ' + fmtNum(res.total) + '건 중 상위 ' + shown + '건 표시'
+        : fmtNum(res.total) + '건 찾았어요') +
+        ' · 범위 ' + scope + ' · 그룹·상태 필터와 상관없이 전체 ' + fmtNum(res.scanned) + '세대에서 찾아요';
+      listEl.innerHTML = res.items.map(function (x) { return isearchRowHtml(x, res.q); }).join('');
+    }
+    function openZoneUnit(zoneId, unitId) {
+      const zone = loadZone(zoneId);
+      if (!zone || zone.sample) { toast('구역을 찾을 수 없어요. 잠시 후 새로고침 해 주세요'); return; }
+      state.selectedZoneId = zone.id; sset('jwt_zone', zone.id);
+      state.expandedUnits.clear();
+      state.addUnitKey = null; state.confirmDeleteUnits.clear();
+      rememberRecent(zone.id);
+      state.focusUnitId = unitId || null;
+      state.focusZoneId = unitId ? zone.id : null;
+      switchTab('card');
+    }
+    function applyCardFocus(zone) {
+      if (!state.focusUnitId || state.focusZoneId !== zone.id) return;
+      const uid = state.focusUnitId;
+      state.focusUnitId = null; state.focusZoneId = null;
+      setTimeout(function () {
+        try {
+          let sel = uid;
+          if (window.CSS && CSS.escape) sel = CSS.escape(uid);
+          const el = document.querySelector('#cardBuildings .unit[data-uid="' + sel + '"]');
+          if (!el) return;
+          if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.remove('unit-hl');
+          void el.offsetWidth;
+          el.classList.add('unit-hl');
+          setTimeout(function () { el.classList.remove('unit-hl'); }, 2700);
+        } catch (e) {}
+      }, 90);
+    }
+
+    /* ---------- 전체 구역지도 (Leaflet + OpenStreetMap) ---------- */
+    const ZONE_MAP_COLORS = { done: '#0F6B3A', prog: '#D97706', newz: '#64748B' };
+    const ZONE_MAP_LABELS = { done: '완료', prog: '진행중', newz: '미방문' };
+    const ZONE_MAP_KEYS = ['done', 'prog', 'newz'];
+    let zoneMap = null;
+    let zoneMapLayer = null;
+    let zoneMapTiles = null;
+    let zoneMapTileErr = 0;
+    let zoneMapTileOk = 0;
+    let zoneMapSig = '';
+    let zoneMapShownOnce = false;
+
+    function zoneMapState(z) {
+      if (z.status === '완료') return 'done';
+      if (z.status === '부재1' || z.status === '부재2') return 'prog';
+      if (str(z.lastVisit)) return 'prog';
+      const st = zoneStats(z);
+      if (st.met || st.absent || st.banned) return 'prog';
+      return 'newz';
+    }
+    function zoneMapTileUrl() {
+      // 피클 미니앱: 페이지가 외부 호스트에 바로 닿지 못해 앱 백엔드가 OSM 타일을 대신 받아 캐시한다. GitHub Pages: OSM 직접
+      return VStore.mode() === 'api' ? 'api/tile/{z}/{x}/{y}.png' : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    }
+    function zoneMapNote(msg) {
+      const el = $('zoneMapNote'); if (!el) return;
+      if (!msg) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false; el.textContent = msg;
+    }
+    function renderZoneMapLegend() {
+      const el = $('zoneMapLegend'); if (!el) return;
+      el.innerHTML = ZONE_MAP_KEYS.map(function (k) {
+        return '<span><i class="lgdot ' + k + '" aria-hidden="true"></i>' + ZONE_MAP_LABELS[k] + '</span>';
+      }).join('');
+    }
+    function ensureZoneMap() {
+      if (zoneMap) return true;
+      if (typeof L === 'undefined' || !L.map) {
+        zoneMapNote('지도 라이브러리를 불러오지 못했어요. 목록에서 구역을 계속 찾아볼 수 있어요.');
+        return false;
+      }
+      try {
+        zoneMap = L.map('zoneMap', { zoomControl: true, attributionControl: true, preferCanvas: true });
+        zoneMap.setView([37.4875, 126.9335], 14);
+        zoneMapTiles = L.tileLayer(zoneMapTileUrl(), {
+          minZoom: 11, maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        });
+        zoneMapTiles.on('tileload', function () {
+          zoneMapTileOk++;
+          if (zoneMapTileOk === 1) zoneMapNote('');
+        });
+        zoneMapTiles.on('tileerror', function () {
+          zoneMapTileErr++;
+          if (zoneMapTileErr >= 3 && zoneMapTileOk === 0) {
+            zoneMapNote('지도 타일을 불러오지 못했어요. 핀은 위치대로 보이고 탭해서 카드를 열 수 있어요. (인터넷 연결을 확인해 주세요)');
+          }
+        });
+        zoneMapTiles.addTo(zoneMap);
+        zoneMapLayer = L.layerGroup().addTo(zoneMap);
+        return true;
+      } catch (e) {
+        zoneMap = null;
+        zoneMapNote('지도를 표시하지 못했어요. 목록에서 구역을 계속 찾아볼 수 있어요.');
+        return false;
+      }
+    }
+    function zoneMapPopupHtml(z) {
+      const st = zoneStats(z);
+      const key = zoneMapState(z);
+      const last = z.lastVisit ? fmtDateFull(z.lastVisit) : '기록 없음';
+      return '<div class="lp-pop">' +
+        '<div class="lp-title">구역 ' + esc(z.number || '–') + ' · ' + esc(z.name || '이름 없음') + '</div>' +
+        '<div class="lp-meta">' + esc((z.group || '그룹 없음') + ' · ' + ZONE_MAP_LABELS[key]) + '</div>' +
+        '<div class="lp-meta">진행률 ' + st.met + ' / ' + st.total + '세대 (' + st.pct + '%)</div>' +
+        '<div class="lp-meta">최근 방문 ' + esc(last) + '</div>' +
+        '<div class="lp-actions">' +
+          '<button type="button" class="lp-open" data-pop-zone="' + esc(z.id) + '">카드 열기</button>' +
+          '<a class="lp-link" href="' + esc(mapUrl(z)) + '" target="_blank" rel="noopener">카카오맵</a>' +
+          '<a class="lp-link" href="' + esc(naverMapUrl(z)) + '" target="_blank" rel="noopener">네이버맵</a>' +
+        '</div>' +
+      '</div>';
+    }
+    function renderZoneMapMeta(shown, all) {
+      const el = $('zoneMapMeta'); if (!el) return;
+      const withPts = all.filter(hasMapCoords);
+      const noPts = sortZones(all.filter(function (z) { return !hasMapCoords(z); }), '번호순');
+      const shownPts = shown.filter(hasMapCoords).length;
+      let t = '지도에 표시한 핀 ' + fmtNum(shownPts) + '개';
+      if (shownPts !== withPts.length) t += ' (전체 핀 ' + fmtNum(withPts.length) + '개 · 필터 적용)';
+      t += ' · 좌표 없는 구역 ' + fmtNum(noPts.length) + '개';
+      if (noPts.length) t += ' (' + noPts.map(function (z) { return z.number || '?'; }).join(', ') + ')';
+      el.textContent = t;
+    }
+    function renderZoneMap(fit) {
+      renderZoneMapLegend();
+      const all = loadZones();
+      const filtered = filterZones(all, { group: state.group, state: state.stateFilter, search: '' });
+      renderZoneMapMeta(filtered, all);
+      if (!ensureZoneMap()) return;
+      zoneMapLayer.clearLayers();
+      const pts = filtered.filter(hasMapCoords);
+      const latlngs = [];
+      pts.forEach(function (z) {
+        const key = zoneMapState(z);
+        const ll = [Number(z.lat), Number(z.lng)];
+        const m = L.circleMarker(ll, {
+          radius: 8, weight: 1.5, color: '#FFFFFF', opacity: 0.95,
+          fillColor: ZONE_MAP_COLORS[key], fillOpacity: 0.92
+        });
+        m.bindPopup(zoneMapPopupHtml(z), { maxWidth: 264, minWidth: 200, autoPanPadding: [18, 18] });
+        m.addTo(zoneMapLayer);
+        latlngs.push(ll);
+      });
+      const sig = str(state.group) + '|' + str(state.stateFilter);
+      const needFit = fit === true || sig !== zoneMapSig || !zoneMapShownOnce;
+      zoneMapSig = sig;
+      zoneMapShownOnce = true;
+      const run = function () {
+        if (!zoneMap) return;
+        zoneMap.invalidateSize();
+        if (!needFit) return;
+        if (latlngs.length === 1) zoneMap.setView(latlngs[0], 16, { animate: false });
+        else if (latlngs.length > 1) zoneMap.fitBounds(L.latLngBounds(latlngs), { padding: [26, 26], maxZoom: 16, animate: false });
+      };
+      run();
+      setTimeout(run, 60);
     }
 
     /* ---------- card view ---------- */
@@ -2682,6 +3093,7 @@
           '<button type="button" class="btn-key grow" data-act="done-zone"' + (zone.status === '완료' ? ' disabled' : '') + '>구역완료</button>' +
           '<button type="button" class="btn-soft grow" data-act="undo-zone"' + (zone.status !== '완료' ? ' disabled' : '') + '>미완료</button>' +
         '</div>';
+      applyCardFocus(zone);
     }
 
     /* ---------- status view ---------- */
@@ -4094,16 +4506,45 @@
       $('clearSampleBtn').addEventListener('click', onClearSample);
       $('groupChips').addEventListener('click', function (e) {
         const b = e.target.closest('[data-groupf]'); if (!b) return;
-        state.group = b.dataset.groupf; renderGroupChips(); renderZoneList();
+        state.group = b.dataset.groupf; renderGroupChips(); refreshZones(true);
       });
       $('stateChips').addEventListener('click', function (e) {
         const b = e.target.closest('[data-statef]'); if (!b) return;
-        state.stateFilter = b.dataset.statef; renderStateChips(); renderZoneList();
+        state.stateFilter = b.dataset.statef; renderStateChips(); refreshZones(true);
+      });
+      $('zoneViewSwitch').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-zview]'); if (!b) return;
+        if (isPubEntry()) return;
+        const v = b.dataset.zview === 'map' ? 'map' : 'list';
+        if (state.zoneView === v) return;
+        state.zoneView = v; sset('jwt_zview', v);
+        refreshZones(true);
+      });
+      $('isearchToggle').addEventListener('click', function () {
+        if (isPubEntry()) return;
+        state.isearch = !state.isearch;
+        refreshZones(false);
+      });
+      $('isearchScope').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-scopef]'); if (!b) return;
+        state.isearchScope = b.dataset.scopef;
+        renderIntegratedSearch();
+      });
+      $('isearchResults').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-isr-zone]'); if (!b) return;
+        openZoneUnit(b.dataset.isrZone, b.dataset.isrUnit);
+      });
+      $('zoneMapWrap').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-pop-zone]'); if (!b) return;
+        openZoneUnit(b.dataset.popZone, null);
       });
       $('searchInput').addEventListener('input', function (e) {
         state.search = e.target.value;
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () { renderZoneList(); }, 140);
+        searchTimer = setTimeout(function () {
+          if (state.zoneView !== 'map' && state.isearch) renderIntegratedSearch();
+          else renderZoneList();
+        }, state.isearch ? 200 : 140);
       });
       $('sortSel').addEventListener('change', function (e) {
         state.sort = e.target.value; renderZoneList();
@@ -4352,6 +4793,7 @@
       }
       const savedTab = sget('jwt_tab', 'zones');
       state.tab = ['zones', 'card', 'status', 'publishers', 'manage'].indexOf(savedTab) >= 0 ? savedTab : 'zones';
+      state.zoneView = sget('jwt_zview', 'list') === 'map' ? 'map' : 'list';
       let wantEntry = getEntryDefault();
       try { if (urlWantsEntry(location.search, location.hash)) wantEntry = true; } catch (e) {}
       if (wantEntry) {
@@ -4400,6 +4842,10 @@
       CURRENT_PUB_KEY: CURRENT_PUB_KEY, ENTRY_RECENT_MAX: ENTRY_RECENT_MAX,
       ENC_FORMAT: ENC_FORMAT, PBKDF2_ITERATIONS: PBKDF2_ITERATIONS,
       VStore: VStore, mapUrl: mapUrl,
+      integratedSearch: integratedSearch, getSearchIndex: getSearchIndex, zoneMapState: zoneMapState,
+      zoneMapPopupHtml: zoneMapPopupHtml, zoneMapTileUrl: zoneMapTileUrl, hlText: hlText, isearchRowHtml: isearchRowHtml,
+      renderZones: renderZones, refreshZones: refreshZones, applyZoneViewVisibility: applyZoneViewVisibility,
+      renderIntegratedSearch: renderIntegratedSearch, renderZoneMap: renderZoneMap, openZoneUnit: openZoneUnit, _state: state,
       _jget: jget, _jset: jset, _listKeys: listKeys
     };
     if (typeof window !== 'undefined') window.JWT = JWT;
