@@ -1,4 +1,4 @@
-const CACHE = 'jw-territory-v13';
+const CACHE = 'jw-territory-v14';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon.svg', './leaflet.js', './leaflet.css'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
