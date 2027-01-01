@@ -3187,6 +3187,16 @@
       if (!LEAD.fromRemote) LEAD.zones = leadZonesFromLocal();
       renderLeadList();
     }
+    async function refreshLeadRemote() {
+      if (typeof cloudRpc !== 'function' || !LEAD.fromRemote || !LEAD.name) return;
+      try {
+        const res = await cloudRpc('lead_get_zones', { p_publisher: LEAD.name });
+        if (res && res.ok === true && Array.isArray(res.zones)) {
+          LEAD.zones = res.zones;
+          if (state.tab === 'lead' && !LEAD.cardOpen) renderLeadList();
+        }
+      } catch (e) {}
+    }
     function setLeadGateError(msg) {
       const el = $('leadGateError'); const tx = $('leadGateErrorText');
       const text = String(msg || '').trim();
@@ -3263,6 +3273,7 @@
       const ex = $('leadExitBtn'); if (ex) ex.hidden = false;
       renderTopSub(); renderSampleBanner();
       renderLeadView();
+      refreshLeadRemote();
       try { window.scrollTo(0, 0); } catch (e) {}
     }
     async function openLeadCard(number) {
@@ -3323,6 +3334,7 @@
       const tb = document.querySelector('.tabbar'); if (tb) tb.hidden = true;
       state.tab = 'lead';
       renderTopSub(); renderLeadView();
+      refreshLeadRemote();
       try { window.scrollTo(0, 0); } catch (e) {}
     }
     function exitLeadScreen() {
@@ -5820,7 +5832,7 @@
       pubPermRowHtml: pubPermRowHtml, pubPermOf: pubPermOf, updateTabbar: updateTabbar, leadTabAllowed: leadTabAllowed,
       unitRowHtml: unitRowHtml, buildingHtml: buildingHtml, renderCard: renderCard, renderLeadView: renderLeadView, openLeadGate: openLeadGate,
       submitLeadGate: submitLeadGate, openLeadCard: openLeadCard, backToLead: backToLead, exitLeadScreen: exitLeadScreen, exitLeadGate: exitLeadGate,
-      renderLeadList: renderLeadList, renderLeadFilters: renderLeadFilters, enterEntry: enterEntry, leaveEntry: leaveEntry, switchTab: switchTab,
+      renderLeadList: renderLeadList, renderLeadFilters: renderLeadFilters, refreshLeadRemote: refreshLeadRemote, enterEntry: enterEntry, leaveEntry: leaveEntry, switchTab: switchTab,
       renderPublisherCards: renderPublisherCards, renderPublishersPage: renderPublishersPage, renderEntry: renderEntry, togglePublisherPerm: togglePublisherPerm,
       _jget: jget, _jset: jset, _listKeys: listKeys
     };
